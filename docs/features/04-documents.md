@@ -194,7 +194,7 @@ Opens a document as JSON in an editor tab; saving it (`Ctrl+S`) replaces the doc
 - **Uses**: `document.keep-numeric-types`, `undo.record`, `oplog.publish`, `connection.read-only`.
 - **Tested by**: *none*.
 - **Differs**: the read-only state is taken from the URI written when the tab was opened (`src/documentFs.ts:50`,
-  `:84`, `:173`): a document opened before **Make Read-Only** still saves through the connection, and one opened on a
+  `:84`, `:170`): a document opened before **Make Read-Only** still saves through the connection, and one opened on a
   read-only connection stays read-only after **Allow Changes** until it is opened again.
 
 Acceptance:
@@ -227,7 +227,7 @@ Inserts one or more documents typed or pasted in a dialog of the collection tab,
   inserts); the command `mongoster.insertDocument` (**Insert Document**), as `+` on a collection in the tree and in its
   context menu. Not in the Command Palette (`when: false`).
 - **Offered when**: on a collection that can be changed: **Insert** is hidden on a view and on a read-only connection;
-  the tree's entry is on collections (`viewItem == collection`).
+  the tree's entry is on collections (`viewItem =~ /^collection(\.excluded)?$/`).
 - **Asks**: the documents, in the dialog `Insert into <collection>`: one document, an array, one document per line, or
   a pasted `db.<collection>.insertOne(…)` / `insertMany(…)`, in mongosh syntax or Extended JSON
   (`document.parse-insert-text`). While typing it says `<n> document(s) to insert` or the parser's error; the button
@@ -258,7 +258,7 @@ Inserts one or more documents typed or pasted in a dialog of the collection tab,
   the same documents'` (the parsing only).
 - **Differs**: an insert that can't be recorded says nothing about it: with more documents than
   `mongoster.history.maxDocumentsPerOperation` (`UndoHistory.start` returns undefined,
-  `src/collectionPanel.ts:421`), more than `mongoster.history.maxOperationSizeMB`, or the undo history off for the
+  `src/collectionPanel.ts:506`), more than `mongoster.history.maxOperationSizeMB`, or the undo history off for the
   connection, the documents are inserted, the notification has no **Undo**, and nothing says why. The README says
   inserts can be undone.
 
@@ -408,7 +408,7 @@ Opens the insert dialog with a copy of a document without its `_id`, to insert i
 - **Writes**: nothing by itself: **Insert** in the dialog does (`document.insert`).
 - **Uses**: `document.insert`.
 - **Tested by**: *none*.
-- **Differs**: the copy is the document as the table holds it (`src/webview/main.ts:1006-1010`): relaxed values, with
+- **Differs**: the copy is the document as the table holds it (`duplicate`, `src/webview/main.ts:1230-1234`): relaxed values, with
   the query's projection. A `Double` with an integral value (`5.0`) or a `Long` in the safe integer range becomes a
   plain number and is inserted as an `Int32`, and the fields the projection leaves out are not copied. The product
   promises that a copied value keeps its BSON type.
@@ -449,7 +449,7 @@ Deletes one document after a confirmation.
 - **Settings**: `mongoster.history.enabled`, `mongoster.history.maxOperationSizeMB`.
 - **Uses**: `undo.record`, `oplog.publish`, `connection.read-only`.
 - **Tested by**: *none*.
-- **Differs**: the confirmation has no detail (`src/collectionPanel.ts:460-464`): it doesn't carry
+- **Differs**: the confirmation has no detail (`src/collectionPanel.ts:545-549`): it doesn't carry
   `UndoHistory.note`, so with the undo history off for the connection nothing says the delete can't be undone, and
   afterwards no message is shown at all.
 
@@ -579,7 +579,7 @@ Applies update operators or an update pipeline to every document matching the fi
 - **Uses**: `undo.record`, `undo.limits`, `oplog.publish`, `oplog.updated-fields`, `connection.read-only`.
 - **Tested by**: `test/unit/queries.test.ts › toUpdate › 'accepts update operators and keeps their types'`, `'accepts
   an update pipeline'`, `'rejects what is not an update'` (the update text only).
-- **Differs**: the dialog and the host don't add `UndoHistory.note` (`src/collectionPanel.ts:654-682`,
+- **Differs**: the dialog and the host don't add `UndoHistory.note` (`src/collectionPanel.ts:745-809`,
   `src/webview/bulk.ts`): with the undo history off for the connection, or `mongoster.history.enabled` off, nothing
   says the update can't be undone. Only the case of too many documents is said, by the second modal.
 
@@ -632,7 +632,7 @@ Deletes every document matching the filter.
   `mongoster.history.maxOperationSizeMB`.
 - **Uses**: `document.update-many`, `undo.record`, `undo.limits`, `oplog.publish`, `connection.read-only`.
 - **Tested by**: *none*.
-- **Differs**: as `document.update-many`: no undo note in the dialog (`src/collectionPanel.ts:654-682`), so with the
+- **Differs**: as `document.update-many`: no undo note in the dialog (`src/collectionPanel.ts:745-809`), so with the
   undo history off nothing says the delete can't be undone.
 
 Acceptance:

@@ -36,19 +36,21 @@ undone later, also after restarting VS Code.
 - **Settings**: `mongoster.history.enabled`, `mongoster.history.maxDocumentsPerOperation`,
   `mongoster.history.maxOperationSizeMB` (and the limits of `undo.limits`, applied right after the save).
 - **Uses**: `undo.kept-documents`, `undo.limits`, `undo.per-connection`. Recorded by `document.insert`,
-  `document.delete`, `document.inline-edit`, `document.edit-in-editor`, `document.update-many`,
-  `document.delete-many`, `document.restore-version`, `field.rename`, `field.remove`, `field.convert-type`,
-  `transfer.import`, `transfer.generate`, `transfer.copy-collection`, `compare.make-like`, `backup.restore`, and the
-  undo itself (`undo.revert`).
-- **Tested by**: *none*.
-- **Differs**: (1) `UndoHistory.note` (`src/history.ts:217-222`) knows only the number of documents, so a
+  `document.insert-in-editor`, `document.delete`, `document.delete-selected`, `document.inline-edit`,
+  `document.edit-in-editor`, `document.update-many`, `document.delete-many`, `document.restore-version`,
+  `field.rename`, `field.remove`, `field.convert-type`, `transfer.import`, `transfer.generate`,
+  `transfer.copy-collection`, `transfer.paste`, `compare.copy-document`, `compare.make-like`, `backup.restore`, and
+  the undo itself (`undo.revert`). A move (`transfer.move`) is not recorded.
+- **Tested by**: `test/integration/treeClipboard.test.ts › 'the undo of a paste'` (the recording of a paste, its
+  entry in the list and its undo, through `TreeClipboard`). The other writes' recording: *none*.
+- **Differs**: (1) `UndoHistory.note` (`src/history.ts:223`) knows only the number of documents, so a
   confirmation says `It can be undone from the Undo History.` even when the documents turn out to take more than
   `mongoster.history.maxOperationSizeMB` while they are read. Update many, Delete many, the selected rows and the
-  column actions then ask again (`src/collectionPanel.ts:697-704`); copy and generate say it only in the result after
-  the write; `Make … like …` says nothing at all (`src/compare.ts:403-429`). (2) Each window of VS Code loads the list
-  of operations once (`src/history.ts:239`, `286-294`) and writes the whole `index.json` at each save (`296-301`):
+  column actions then ask again (`src/collectionPanel.ts:788-795`); copy and generate say it only in the result after
+  the write; `Make … like …` says nothing at all (`src/compare.ts:407-437`). (2) Each window of VS Code loads the list
+  of operations once (`src/history.ts:244`, `292-302`) and writes the whole `index.json` at each save (`304-308`):
   with two windows open, the last one to save drops the other's operations from the index, and their files are deleted
-  as orphans at the next start (`311-312`, `325-328`).
+  as orphans at the next start (`318-321`, `333-336`).
 
 Acceptance:
 
@@ -74,7 +76,7 @@ Acceptance:
 - [ ] Labels name the write: `Insert document`, `Insert 3 documents`, `Delete document ObjectId("…")`,
   `Edit status of ObjectId("…")`, `Edit document ObjectId("…")`, `Update many { status: "old" } with { $set: … }`,
   `Delete many { … }` (cut to 300 characters), `Import <file>`, `Generate 100 documents like <collection>`,
-  `Copy <connection> › <collection>`, `Make like <connection> › <database>.<collection>`.
+  `Copy <connection> › <collection>`, `Paste <connection> › <database>.<collection>`, `Make like <connection> › <database>.<collection>`.
 - [ ] Not recorded: the playground, `$out` and `$merge`, indexes, users, GridFS files, dropping collections and
   databases, copying with `Drop and recreate`, restoring with `Drop and restore`, `Apply` of the structure comparison.
 - [ ] When the file can't be written after the write, the write stays done and Mongoster warns `The change was made,
@@ -271,12 +273,12 @@ again those it deleted, with their BSON types. The undo is an operation too, so 
 - **Settings**: those of `undo.record`, for the undo's own record.
 - **Uses**: `undo.changed-since`, `undo.revert-plan`, `undo.record`, `oplog.publish`.
 - **Tested by**: *none*.
-- **Differs**: (1) only the tree is refreshed (`src/history.ts:540`, `610`): an open collection tab of the collection
+- **Differs**: (1) only the tree is refreshed (`src/history.ts:548`, `618`): an open collection tab of the collection
   keeps showing the documents as they were before the undo until it is refreshed by hand. (2) The confirmation has no
-  line of `UndoHistory.note` (`src/history.ts:478-487`): with the history off for the connection, or with more
+  line of `UndoHistory.note` (`src/history.ts:486-495`): with the history off for the connection, or with more
   documents than `mongoster.history.maxDocumentsPerOperation`, the undo is not recorded and can't be redone, and the
   confirmation doesn't say so. (3) Cancelling the confirmation from the tab sends nothing back
-  (`src/history.ts:606-610`), so the row's button stays `Undoing…`, disabled, until the tab is sent `init` again
+  (`src/history.ts:614-618`), so the row's button stays `Undoing…`, disabled, until the tab is sent `init` again
   (`src/webview/undoHistory.ts:218-224`).
 
 Acceptance:
@@ -332,10 +334,10 @@ The notification that reports a recorded write has an `Undo` button, for undoing
 - **Kind**: View
 - **Function**: `src/history.ts › UndoHistory.notify`
 - **Implemented in**: the callers of `UndoHistory.notify` in `src/collectionPanel.ts`, `src/docHistory.ts`,
-  `src/transfer.ts`, `src/backup.ts`; `src/copy.ts` and `src/generate.ts`, which show `Open` and `Undo` in their own
+  `src/transfer.ts`, `src/backup.ts`; `src/copy.ts`, `src/paste.ts` (a paste of one collection) and `src/generate.ts`, which show `Open` and `Undo` in their own
   notification; `src/history.ts › UndoHistory.undoAndReport`.
 - **Entry points**: the result notification of insert, delete of a document, Update many, Delete many, the selected
-  rows, the column actions, restoring a version, import, generate, copy, a restore of one collection, and of an undo.
+  rows, the column actions, restoring a version, import, generate, copy, paste of one collection, a restore of one collection, and of an undo.
 - **Offered when**: the write recorded an operation.
 - **Uses**: `undo.revert`, `undo.record`.
 - **Tested by**: *none*.
@@ -448,7 +450,7 @@ folder stays small.
 - **Uses**: `undo.prune-order`.
 - **Tested by**: *none*.
 - **Differs**: an operation whose compressed file is larger than `mongoster.history.maxSizeMB` stops the walk at the
-  newest operation (`src/history.ts:317-318`): it is dropped as soon as it is saved, and every older operation with
+  newest operation (`src/history.ts:325-326`): it is dropped as soon as it is saved, and every older operation with
   it, instead of the oldest only.
 
 Acceptance:
@@ -539,8 +541,8 @@ Turns the undo history off for one connection, for example one whose bulk writes
 - **Entry points**: `mongoster.disableHistory` (**Stop Keeping Undo History**) and `mongoster.enableHistory`
   (**Keep Undo History**) in a connection's context menu.
 - **Offered when**: **Stop Keeping Undo History** on a connection that keeps it
-  (`viewItem =~ /^connection(\.connected)?$/`); **Keep Undo History** on one that doesn't
-  (`viewItem =~ /^connection(\.connected)?\.nohistory$/`); neither on a read-only connection. Not in the Command
+  (`viewItem =~ /^connection(\.connected)?(\.excluded)?$/`); **Keep Undo History** on one that doesn't
+  (`viewItem =~ /^connection(\.connected)?\.nohistory(\.excluded)?$/`); neither on a read-only connection. Not in the Command
   Palette (`when: false`); with no argument the commands do nothing.
 - **Writes**: no database: the connection's `noHistory` in Mongoster's saved connections.
 - **Danger**: None.

@@ -47,10 +47,10 @@ the other side lacks it, so that the two sides agree on that `_id`.
 - **Settings**: `mongoster.history.*` (whether and up to how many documents the write is recorded).
 - **Uses**: `compare.equality`, `undo.record`, `undo.limits`.
 - **Tested by**: *none*.
-- **Differs**: the write is not published to redis-oplog (`src/compare.ts:399-431` has no `RedisOplog.sink`; the
+- **Differs**: the write is not published to redis-oplog (`src/compare.ts:407-437` has no `RedisOplog.sink`; the
   README lists the comparison among the writes not published), and the result is said only in the tab: no
   `UndoHistory.notify` with **Undo**, and open collection tabs of the target are not refreshed
-  (`src/compare.ts:430-432`).
+  (`src/compare.ts:438-440`).
 
 Acceptance:
 
@@ -105,8 +105,8 @@ found only on that side, for all the differences of the comparison, not only tho
 - **Settings**: `mongoster.history.*`.
 - **Uses**: `compare.equality`, `compare.copy-document`, `undo.record`, `undo.limits`.
 - **Tested by**: *none*.
-- **Differs**: as `compare.copy-document`: nothing is published to redis-oplog (`src/compare.ts:399-431`), and the
-  result has no **Undo** notification and does not refresh open collection tabs (`src/compare.ts:430-432`).
+- **Differs**: as `compare.copy-document`: nothing is published to redis-oplog (`src/compare.ts:407-437`), and the
+  result has no **Undo** notification and does not refresh open collection tabs (`src/compare.ts:438-440`).
 
 Acceptance:
 

@@ -160,7 +160,10 @@ databases it drops.
   `mongoster.dropDatabase` and `mongoster.dropGridFSBucket` handlers), through `changeCollectionColors`
 - **Implemented in**: `src/shared/collectionColors.ts` (`renameCollectionColor`, `dropCollectionColors`)
 - **Entry points**: renaming a collection, dropping a collection or a view, dropping a database, deleting a GridFS
-  bucket, from the tree.
+  bucket, from the tree. A collection moved by `Cut` and `Paste` or renamed with its database keeps its color too
+  (`transfer.move`, `manage.rename-database`).
+- **Read-only**: Allowed, because it writes nothing to the database: the rename or drop it follows was refused
+  before.
 - **Writes**: `collectionColors` of the connection: the entry moves to the new name; the entries of the dropped
   collection, of the bucket's `.files` and `.chunks` collections, or of every collection of the dropped database are
   removed. Dropping a database also removes its entry of `databaseColors`. Nothing is written when there was no
@@ -169,7 +172,7 @@ databases it drops.
 - **Undo**: Cannot be undone; neither can the drop.
 - **Tested by**: `test/unit/collectionColors.test.ts › 'the color of a collection' › 'moves the color of a renamed
   collection, and leaves the map alone without one'`, `› 'forgets the colors of a dropped collection, bucket or
-  database'`. The handlers: *none*.
+  database'`; `test/unit/moved.test.ts › 'the color and the exclusion of a moved collection'`. The handlers: *none*.
 
 Acceptance:
 
@@ -269,15 +272,18 @@ Keeps `exclusions` in step with the collections Mongoster renames and drops.
   `mongoster.dropDatabase` and `mongoster.dropGridFSBucket` handlers), through `changeCollectionColors`
 - **Implemented in**: `src/shared/exclusions.ts` (`renameExclusion`, `dropExclusions`)
 - **Entry points**: renaming a collection, dropping a collection or a view, dropping a database, deleting a GridFS
-  bucket, from the tree.
+  bucket, from the tree. A collection moved by `Cut` and `Paste` or renamed with its database keeps its exclusion
+  too (`transfer.move`, `manage.rename-database`).
+- **Read-only**: Allowed, because it writes nothing to the database: the rename or drop it follows was refused
+  before.
 - **Writes**: `exclusions` of the connection, in the same update as `collectionColors`: the entry moves to the new name;
   the entries of the dropped collection, of the bucket's `.files` and `.chunks` collections, or of the database and all
   its collections are removed. Nothing is written when there was no entry.
 - **Danger**: None of its own; it runs after the rename or drop succeeded.
 - **Undo**: Cannot be undone; neither can the drop.
 - **Tested by**: `test/unit/exclusions.test.ts › 'the rules of exclusion' › 'moves the entry of a renamed collection,
-  and leaves the list alone without one'`, `› 'forgets the entries of a dropped collection, bucket or database'`. The
-  handlers: *none*.
+  and leaves the list alone without one'`, `› 'forgets the entries of a dropped collection, bucket or database'`;
+  `test/unit/moved.test.ts › 'the color and the exclusion of a moved collection'`. The handlers: *none*.
 
 Acceptance:
 
@@ -363,7 +369,7 @@ collection goes and what happens to the ones that exist in the destination.
 - **Kind**: Derivation
 - **Function**: `src/shared/paste.ts › clipboardOf`, `› copyName`, `› planPaste`, `› pasteAction`
 - **Implemented in**: `src/paste.ts` (the confirmation), `src/copy.ts › pasteCollections`
-- **Tested by**: `test/unit/paste.test.ts › 'what Copy takes from the tree'` (both tests), `› 'the name of a copy' ›
+- **Tested by**: `test/unit/paste.test.ts › 'what Copy takes from the tree'` (its three tests), `› 'the name of a copy' ›
   'adds "copy" to a connection and "_copy" to a database or collection, then a number'`, `› 'where pasted collections
   go' › 'keeps the names in another database, noting what exists there'`, `› 'gives free _copy names in the same
   database'`, `› 'copies a bucket in the same database as another bucket, its two collections together'`, `› 'creates what is new, and treats what exists by the mode chosen'`, `› 'never appends to a view or

@@ -18,11 +18,14 @@ A change that needs to break a rule changes this page first, in its own commit, 
   Adding one is a decision in [08-decisions.md](08-decisions.md), and the desktop app's build must still bundle it.
   *Source: project choice.* *Followed.*
 - **R1.2** `src/shared/` imports only other `src/shared/` modules and small pure libraries (`json5`): no `vscode`, no
-  `mongodb`, no Node APIs. It runs in the webviews. *Source: project choice
+  `mongodb`, no Node APIs. It runs in the webviews. The exceptions are the two modules only the host imports that
+  [02-architecture.md](02-architecture.md#layering-rules) names: `connectionsFile.ts` (Node's `crypto`, types of the
+  host) and `collectionColors.ts` (a type of the host). *Source: project choice
   ([02-architecture.md](02-architecture.md#layering-rules)).* *Enforced, partly: `npm run build` fails for a module a
   webview imports, because the webview bundles are built for the browser; a shared module only the host imports is
   checked by review.*
-- **R1.3** `src/webview/` imports only `src/shared/` (and `chart.js` in `chartjs.ts`). Values reach it as relaxed
+- **R1.3** `src/webview/` imports only `src/shared/` (and `chart.js` in `chartjs.ts`, its types in
+  `chartView.ts`). Values reach it as relaxed
   Extended JSON plain objects, never BSON classes. *Source: project choice.* *Enforced, partly: the build, as R1.2;
   BSON classes by review.*
 - **R1.4** The host uses only the part of the `vscode` API that `src/standalone/vscode/` implements; a new API is
@@ -59,8 +62,9 @@ A change that needs to break a rule changes this page first, in its own commit, 
   view; confirm when it is destructive or bulk, with `UndoHistory.note` in the detail; record it in the undo history;
   publish it with `RedisOplog.sink`; refresh. *Source: product promises
   ([02-architecture.md](02-architecture.md#writing-to-a-database)).* *Followed, with exceptions listed as **Differs**
-  in the cards. Not every write publishes to redis-oplog: the README lists import, generated documents, copy,
-  restore, the comparison, GridFS, `$out` / `$merge`, `runCommand` and drops as not published ([Q10](08-decisions.md#open-questions)).*
+  in the cards. Not every write publishes to redis-oplog: the README lists import, generated documents,
+  restore, the comparison, GridFS, collections moved without a copy (`Cut` and `Paste` on one connection, `Rename Database…`), `$out` / `$merge`,
+  `runCommand` and drops as not published ([Q10](08-decisions.md#open-questions)).*
 - **R4.2** A write that cannot be undone says so in its confirmation. *Source: product promise.* *Followed, with the
   exceptions in the **Differs** of `document.delete`, `document.update-many`, `document.delete-many`, `undo.record`,
   `index.edit`, `index.drop` and `index.drop-search`.*
@@ -69,8 +73,8 @@ A change that needs to break a rule changes this page first, in its own commit, 
   `src/shared/compare.ts`. *Source: product promise.* *Followed, with the exceptions in the **Differs** of
   `transfer.export` (JSON Lines turns a whole Double into an Int32), `document.duplicate` and
   `document.keep-numeric-types`.*
-- **R4.4** The playground's writes are refused on a read-only connection, and those of one document are published to
-  redis-oplog. *Source: product promise.* *Followed.*
+- **R4.4** The playground's writes are refused on a read-only connection, and its writes to documents (of one or of
+  many) are published to redis-oplog. *Source: product promise.* *Followed.*
 
 ## R5 — Errors
 
@@ -91,7 +95,8 @@ A change that needs to break a rule changes this page first, in its own commit, 
 - **R6.4** Functions grow no longer than about 80 lines and files no longer than about 1,000; longer ones are split
   when they are next changed. *Source: proposed by this documentation, after Holzmann's Power of Ten rule 4 (60
   lines); to confirm (Q2).* *Target:
-  `src/webview/main.ts` (2,122 lines), `src/webview/monitor.ts` (1,636) and `src/collectionPanel.ts` (1,212) are over.*
+  `src/webview/main.ts` (2,138 lines), `src/webview/monitor.ts` (1,636), `src/shared/messages.ts` (1,268),
+  `src/collectionPanel.ts` (1,212) and `src/backup.ts` (1,008) are over.*
 
 ## R7 — Names
 
@@ -139,7 +144,7 @@ A change that needs to break a rule changes this page first, in its own commit, 
 
 - **R12.1** TypeScript in `strict` mode. *Source: the TypeScript handbook.* *Enforced: `npm run typecheck`.*
 - **R12.2** Single quotes, semicolons, trailing commas, two spaces. There is no formatter and no fixed line width (half
-  of the lines are under 35 characters, 563 are over 160): match the file you are in. *Source: project choice.*
+  of the lines are under 35 characters, about 700 are over 160): match the file you are in. *Source: project choice.*
   *Followed.*
 - **R12.3** Files use LF line endings (`.gitattributes`); scripts that write files on Windows must not produce CRLF.
   *Source: project choice.* *Enforced on commit by `.gitattributes`.*

@@ -35,7 +35,7 @@ The tests use [Vitest](https://vitest.dev), with two projects in `vitest.config.
 
 To run one file: `npx vitest run --project unit test/unit/query.test.ts` (or `--project integration`).
 
-Modules that import `vscode` get the stub in `test/stubs/vscode.ts`, which only has the classes they extend or create when loaded. Code that needs VS Code to do something isn't unit-testable: keep the logic in a module without a `vscode` import (see [02-architecture.md](02-architecture.md#layering-rules)).
+Modules that import `vscode` get the stub in `test/stubs/vscode.ts`, which only has the classes they extend or create when loaded. Code that needs VS Code to do something can't be tested with the stub: keep the logic in a module without a `vscode` import (see [02-architecture.md](02-architecture.md#layering-rules)). A host class whose questions and messages matter is tested by scripting them with `vi.mock('vscode')`, as `test/integration/treeClipboard.test.ts` does.
 
 Redis isn't needed: the redis-oplog tests check the events given to an `OplogSink`.
 
@@ -57,8 +57,9 @@ by** line names the tests; a card whose lines have no test says *none*, and that
 
 ## What no test reaches
 
-The webviews and the host classes that call VS Code have no automated tests: the stub of `test/stubs/vscode.ts` only
-lets modules load. Before a release, check by hand, in the extension and in the desktop app, in a dark and a light
+The webviews and most host classes that call VS Code have no automated tests: the stub of `test/stubs/vscode.ts` only
+lets modules load (the exceptions script VS Code with `vi.mock('vscode')`: `treeClipboard.test.ts`,
+`searchIndexes.test.ts`, `projectQueries.test.ts`). Before a release, check by hand, in the extension and in the desktop app, in a dark and a light
 theme:
 
 - every write of the riskiest areas once, on a read-only connection (refused) and on a writable one (written,
@@ -79,7 +80,7 @@ npm run package:app    # the desktop app's installer for this system, in release
 
 Install a `.vsix` with `code --install-extension mongoster-<version>.vsix`.
 
-`.vscodeignore` is an allowlist: only the files it names go in the `.vsix` (the bundles in `dist/`, `media/`, `package.json`, `README.md`, `LICENSE`, `CHANGELOG.md`). A new webview bundle must be added there. The desktop app takes everything in `dist/` and `media/` (`electron-builder.yml`); nothing from `node_modules` is shipped, esbuild bundles it all.
+`.vscodeignore` is an allowlist: only the files it names go in the `.vsix` (the bundles in `dist/`, `media/`, `package.json`, `README.md`, `LICENSE`, `CHANGELOG.md`). A new webview bundle must be added there. The desktop app takes `dist/` (without `dist/extension.js` and the source maps) and `media/` (`electron-builder.yml`); nothing from `node_modules` is shipped, esbuild bundles it all.
 
 The packaged app has Electron fuses set (`electronFuses` in `electron-builder.yml`): `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS` and `--inspect` do nothing on it, and it loads its code only from `app.asar`. Debug with `npm run app`, which runs the Electron of npm. The validation of `app.asar`'s content is off until the app is signed with a certificate.
 

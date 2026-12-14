@@ -64,7 +64,8 @@ The colors of the desktop app's window, tabs, editor and values, and whether the
   the earlier versions'`, `› 'settings.appearance: give every variable of the base of their kind, as colors'`,
   `› 'settings.appearance: have readable text on their backgrounds'`, `› 'settings.appearance: set the panels of the
   islands layout apart from the window'`, `› 'settings.appearance: are color theme files with their name and syntax
-  colors, for the extension'`, `› 'settings.appearance: have a preview drawn with their own opaque colors'`.
+  colors, for the extension'`, `› 'settings.appearance: have a preview drawn with their own opaque colors'`,
+  `› 'settings.appearance: mix two colors'`.
 
 Acceptance:
 
@@ -99,6 +100,7 @@ Acceptance:
 | `mongoster.mcp.port` | `37017` | The MCP server's port on `127.0.0.1`. | `mcp.server`, `mcp.change-port` |
 | `mongoster.mcp.readDocuments` | `true` | Offers the tools that return documents and values. | `mcp.read-documents` |
 | `mongoster.savedQueries.folder` | `.mongoster/queries` | Where saved queries of the project are, relative to each workspace folder or absolute. A workspace's own value must stay inside the workspace (no absolute path, `~` or `..` that climbs out): otherwise it is ignored with a warning and the user's value or the default applies. | the saved queries area (no cards yet) |
+| `mongoster.queryBar.position` | `top` | Where a collection's tab puts the query bar: above the results or in a pane beside them. | `query.pane` |
 | `mongoster.query.timeout` | `60` | Seconds a `Find` or a pipeline of a collection's tab may run; `0` is no limit. | `query.timeout`, `query.cancel` |
 | `mongoster.references.detect` | `true` | Finds references in the background when a collection of a database is first opened. | the relations area (no cards yet) |
 | `app.theme` | `system` | Desktop app only: the color theme, or `system` to follow the operating system. | `settings.appearance` |

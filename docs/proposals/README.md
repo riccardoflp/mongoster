@@ -9,7 +9,7 @@ stays as the record of the discussion. A rejected one stays too, with why.
 
 ## How to write one
 
-Copy the template into `NNNN-short-name.md`, with the next free number (`0001-ui-framework-for-large-tabs.md`). Never
+Copy the template into `NNNN-short-name.md`, with the next free number (`0007-ui-framework-for-large-tabs.md`). Never
 reuse a number.
 
 ```markdown

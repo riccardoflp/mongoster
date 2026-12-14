@@ -37,7 +37,7 @@ each feature does exactly, with the functions and tests behind it.
   buckets. Its context menus and title buttons reach almost every command.
 - **Tabs** (webviews), each opened from the tree or from another tab: the collection tab, the server monitor, users
   and roles, watch, global search, index advisor, relationship diagram, GridFS, compare collections, compare
-  structure, document history, undo history, scheduled tasks, the connection form, the playground's result.
+  structure, document history, undo history, scheduled tasks, the connection form, Choose a Color, the playground's result.
 - **Editor tabs**, through Mongoster's own file systems: a document as JSON (`mongoster://`, saved with `Ctrl+S`),
   view definitions and validation rules (`mongoster-def://`), generated code, playgrounds (`.mongodb.js`).
 - **Dialogs and notifications** of VS Code (or of the desktop app): confirmations, quick picks, input boxes, progress
@@ -50,8 +50,8 @@ each feature does exactly, with the functions and tests behind it.
 ## Settings
 
 All settings are `mongoster.*`, declared in `package.json`'s `contributes.configuration`, grouped by feature
-(`mongoster.history.*`, `mongoster.mcp.*`, `mongoster.savedQueries.*`, `mongoster.references.*`,
-`mongoster.scheduledTasks.*`). The desktop app builds its Settings tab from the same declarations. The list, with the
+(`mongoster.history.*`, `mongoster.mcp.*`, `mongoster.query.*`, `mongoster.queryBar.*`,
+`mongoster.savedQueries.*`, `mongoster.references.*`, `mongoster.scheduledTasks.*`). The desktop app builds its Settings tab from the same declarations. The list, with the
 cards that read each, is in [features/26-settings.md](features/26-settings.md).
 
 ## What stays the same
@@ -69,7 +69,8 @@ The promises every change keeps:
 - **Writes to documents can be undone** from the undo history, within its limits, and the confirmation says when one
   cannot.
 - **Writes to documents reach redis-oplog** on the connections that publish, so that Meteor apps see them, except
-  those the README lists as not published (import, generated documents, copy, restore, the comparison;
+  those the README lists as not published (import, generated documents, restore, the comparison, collections moved
+  without a copy;
   [Q10](08-decisions.md#open-questions)).
 - **Secrets stay in the secret storage**: connection strings, passwords, passphrases, Redis URLs and the access token
   never go to settings, logs, files exported without passwords, or the AI.

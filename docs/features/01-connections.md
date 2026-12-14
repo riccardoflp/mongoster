@@ -106,9 +106,9 @@ and saved.
 - **Uses**: `connection.test`, `connection.save`, `connection.secrets`, `oplog.publish`.
 - **Tested by**: *none*.
 - **Differs**: the connection string and the Redis URL are sent to the form as saved, with the passwords they hold
-  (`src/connectionEditor.ts:114`, `:137`), although the README says passwords are never sent back to the form; only
+  (`src/connectionEditor.ts:112`, `:135`), although the README says passwords are never sent back to the form; only
   the key password, the SSH password and the passphrase are kept out. And the tab is created without
-  `retainContextWhenHidden` (`src/connectionEditor.ts:76`), unlike the tab pattern of the architecture: switching to
+  `retainContextWhenHidden` (`src/connectionEditor.ts:70-75`), unlike the tab pattern of the architecture: switching to
   another tab and back reloads the page, which asks for `init` again and loses what was typed and not saved.
 
 Acceptance:
@@ -362,7 +362,7 @@ Removes a saved connection, with its secrets and its operations in the undo hist
 - **Tested by**: *none*.
 - **Differs**: the architecture says every tab type is closed when its connection is removed, but the collection tabs,
   the playground result tab and the documents and definitions open in editor tabs stay open
-  (`src/extension.ts:301-316` does not call `CollectionPanel.close`); their next query fails with **Connection string
+  (`src/extension.ts:444-467` does not call `CollectionPanel.close`); their next query fails with **Connection string
   not found. Remove and re-add this connection.**
 
 Acceptance:
@@ -406,8 +406,8 @@ Marks everything of a connection with one of eleven preset colors or a custom on
   and dark themes"`, `› 'keeps the usual icon without a color'`; `test/unit/colors.test.ts › 'the choices of Set
   Color… on a connection' › 'offers the presets with their leaves, None and Custom Color…'`.
 - **Differs**: the README says the color applies right away to open tabs, but the playground result tab is not among
-  the tabs `updateConnection` tells (`src/extension.ts:73-88`): it takes the color at its next run
-  (`src/playground/resultPanel.ts:42`).
+  the tabs `updateConnection` tells (`src/extension.ts:132-147`): it takes the color at its next run
+  (`src/playground/resultPanel.ts:43`).
 
 Acceptance:
 
@@ -538,7 +538,7 @@ Turns on the safeguard that makes Mongoster refuse every write through the conne
   `readOnly`), `src/collectionPanel.ts › readOnlyMessage`
 - **Entry points**: `mongoster.setReadOnly` (**Make Read-Only**), a connection's context menu. Hidden from the Command
   Palette (`when: false`); with no argument it does nothing.
-- **Offered when**: `viewItem =~ /^connection(\.connected)?(\.nohistory)?$/`: the connection is not read-only.
+- **Offered when**: `viewItem =~ /^connection(\.connected)?(\.nohistory)?(\.excluded)?$/`: the connection is not read-only.
 - **Writes**: `readOnly: true` on the connection in `mongoster.connections`.
 - **Danger**: None: no confirmation, it only takes rights away.
 - **Read-only**: Allowed, because it writes nothing to the database.
@@ -578,7 +578,7 @@ Turns the read-only safeguard off, after a confirmation.
 - **Implemented in**: `src/connections.ts › ConnectionManager.update`
 - **Entry points**: `mongoster.clearReadOnly` (**Allow Changes**), a read-only connection's context menu. Hidden from
   the Command Palette (`when: false`); with no argument it does nothing.
-- **Offered when**: `viewItem =~ /^connection.*\.readonly$/`.
+- **Offered when**: `viewItem =~ /^connection.*\.readonly(\.excluded)?$/`.
 - **Asks**: a modal warning **Allow changes through <name>?**, detail **Documents, indexes, collections and databases
   can then be modified from Mongoster.**, button **Allow Changes**.
 - **Writes**: removes `readOnly` from the connection in `mongoster.connections`.
@@ -657,8 +657,8 @@ where they can and cannot go.
   `mongoster.mcp.token`.
 - **Tested by**: *none*.
 - **Differs**: the desktop app keeps a secret in clear text, as `plain:<value>` in `secrets.json`, when the system
-  offers no encryption (`safeStorage.isEncryptionAvailable()` false, some Linux sessions;
-  `src/standalone/vscode/storage.ts:112`), although the README says connection strings and passwords are encrypted
+  offers no encryption (`keychainEncrypts` in `src/standalone/keychain.ts` false: no keychain, or the `basic_text`
+  one of some Linux sessions, whose key every machine has; `src/standalone/vscode/storage.ts:134`), although the README says connection strings and passwords are encrypted
   with the system's keychain. And the export **Without passwords** keeps the secrets written as options of the
   connection string (see `connection.export`).
 
@@ -792,7 +792,7 @@ without their passwords.
 - **Uses**: `connection.write-file`, `connection.encryption`, `connection.secrets`.
 - **Tested by**: *none* for the questions; the writing in `connection.write-file`.
 - **Differs**: only the user's password of the connection string, the TLS key password of the TLS settings, the SSH
-  password and passphrase and the Redis password are taken out (`src/shared/connectionsFile.ts:534-628`). Secrets
+  password and passphrase and the Redis password are taken out (`serializeConnections`, `src/shared/connectionsFile.ts:631-732`). Secrets
   written as options of the connection string stay in it, in clear text, also **Without passwords** and **encrypted
   with a passphrase**: `proxyPassword` and `AWS_SESSION_TOKEN` of `authMechanismProperties` in every format, and
   `tlsCertificateKeyFilePassword` in the Mongoster format and the list when the TLS settings are off. The product
@@ -851,7 +851,7 @@ Rules:
 - A Mongoster entry gives: the name (trimmed; the host part of the connection string when empty), the folder
   (trimmed), the color (`connection.color-from-compass`), `databaseColors` with only the entries whose key is a database's name
   without a `.` (`readDatabaseColors`, `tree.set-database-color`), `collectionColors` with only the entries whose key has a
-  `.` after a non-empty database name and whose value is one of the six colors or `none` (`readCollectionColors` in
+  `.` after a non-empty database name and whose value is a preset color, a `#rrggbb` color or `none` (`readCollectionColors` in
   `src/shared/collectionColors.ts`, `tree.set-collection-color`), `readOnly` and `noHistory` only when `true`; `tls` with
   `caFile`, `certificateKeyFile`, the key password only with a certificate file, the two `allowInvalid…` only when
   `true`; `ssh` only with a host, `auth` `privateKey` or `agent` or else `password`, port 22 left out, the password

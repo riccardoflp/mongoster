@@ -22,7 +22,8 @@ Worth protecting, in order:
 
 The trust boundaries: between Mongoster and everything in **Not trusted** on the diagram (the deployments, SSH
 servers, Redis), between the host and its webviews (a webview shows data from the database), between Mongoster and
-other programs on the same machine (the MCP port), and between Mongoster and the files it reads that someone else may
+other programs on the same machine (the MCP port, and the local port of an SSH tunnel: RS39 in
+[13-risks.md](13-risks.md)), and between Mongoster and the files it reads that someone else may
 have written (imports, connection files, formatting files, backups, saved query files from git, playgrounds).
 
 ## What can go wrong
@@ -80,6 +81,9 @@ planned.
 | Playground files | Run only when the user runs them, in a `vm` context that is not a sandbox |
 | Requests to the MCP server | Checked by `src/mcp/http.ts` (host, origin, token, size, batch); arguments parsed by `src/mcp/context.ts`; output bounded (`MAX_OUTPUT`, `MAX_TIME_MS`) |
 | Files in GridFS | Shown as text, an image or bytes in the tab; opened by the system only when their type is data (`src/shared/openable.ts`) |
+| Formatting files (`Import Formatting…` in the Formatting pane) | Parsed as JSON by `readFormatRules`, which drops the entries and the kinds it can't use (T20) |
+| The clipboard, in `Import Connections…` | Parsed like a connection file |
+| The color theme's files, in VS Code | Parsed with JSON5 by `src/themeColors.ts` for the colors of values; only colors are taken |
 | Workspace settings | The MCP settings are not read from them; a saved queries folder outside the workspace is ignored |
 
 ## What is not defended

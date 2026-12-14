@@ -51,9 +51,9 @@ file, a race).
 
 | | Kind | What | If it bites | How likely | What we do |
 | --- | --- | --- | --- | --- | --- |
-| RS20 | debt | No tests for `src/history.ts`, `src/manage.ts`, `src/definitionFs.ts` and the host classes in general; many cards say **Tested by**: *none*. | RS1 to RS13 went unnoticed; a change to the undo history is unchecked. | — | M3: a test with each fix; then by area in M5 |
+| RS20 | debt | No tests for `src/history.ts`, `src/manage.ts`, `src/definitionFs.ts` and the host classes in general (`TreeClipboard` has them since 0.12.0, and they exercise the undo history through it); many cards say **Tested by**: *none*. | RS1 to RS13 went unnoticed; a change to the undo history is unchecked. | — | M3: a test with each fix; then by area in M5 |
 | RS21 | debt | Mongoster's own file formats have no version field (Q3, R15.1). | The first change of format cannot tell old files from damaged ones (see RS1, RS2). | — | M3, with RS1 and RS2 |
 | RS22 | debt | No linter: the import rules of R1.2 and R1.3 for modules no webview imports, and the size limits of R6.4, are checked by review only (Q4). | Layers leak; files keep growing. | — | M4 |
 | RS23 | debt | `catalog.py` is not in the CI (Q6). | Cards drift from the code without anyone noticing. | — | M4 |
-| RS44 | debt | What is shipped is behind: monaco-editor 0.57 brings a DOMPurify with known flaws into the desktop app (0.58 has the fix), Electron is one major version behind, the driver too. Dependabot proposes the updates from now on; these are the ones waiting. | A known flaw stays in what is shipped. | — | M4: each update in its own commit, with `npm run test:integration` and a run of the app |
+| RS44 | debt | What is shipped is behind: monaco-editor 0.57 brings a DOMPurify with known flaws into the desktop app (0.58 has the fix), the driver is one major version behind (Electron was too, until 0.11.1). Dependabot proposes the updates from now on; these are the ones waiting. | A known flaw stays in what is shipped. | — | M4: each update in its own commit, with `npm run test:integration` and a run of the app |
 | RS45 | debt | [SECURITY.md](../SECURITY.md) has no private channel for reports (Q7). | A flaw found by someone else has nowhere to go but a public issue. | — | M4: answer Q7 |

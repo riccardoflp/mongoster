@@ -30,16 +30,16 @@ being asked for passwords.
 | `mongoster.layout.<connection>/<database>/<collection>` | The columns' layout: hidden, order, widths, pinned | Yes |
 | `mongoster.expanded.<connection>/<database>/<collection>` | The expanded nested columns | Yes |
 | `mongoster.formatting.<connection>/<database>/<collection>` | The formatting rules, in their order (`FormatRule`): condition rules `{ id, condition, field?, color, name?, enabled? }` (0.9.0 wrote them without `kind` and `name`, and with six colors), and since 0.10.0 `{ id, kind: 'field', field, target, mode, min?, max?, scale?, pinned?, palette?, name?, enabled? }`. Read by `readFormatRules`, which drops the entries and the kinds it can't use. 0.9.0 drops the field rules and the five newer colors, and loses them if it then saves the collection's rules | **No**: the user wrote them |
-| `mongoster.formattingDatabase.<connection>/<database>`, `mongoster.formattingConnection.<connection>`, `mongoster.formattingGlobal` | The formatting rules of a database, of a connection and the ones for everywhere (added in 0.10.0): each an array of `FormatRule` like a collection's, read by `readFormatRules` (`src/formattingStore.ts`). `Remove Connection` removes the first two for that connection | **No**: the user wrote them |
+| `mongoster.formattingDatabase.<connection>/<database>`, `mongoster.formattingConnection.<connection>`, `mongoster.formattingGlobal` | The formatting rules of a database, of a connection and the ones for everywhere (added in 0.10.0): each an array of `FormatRule` like a collection's, read by `readFormatRules` (`src/formattingStore.ts`). `Remove Connection` removes the first two for that connection, and `Paste` of a connection copies them to the new one | **No**: the user wrote them |
 | `mongoster.formattingOff.<connection>/<database>/<collection>` | The formatting scopes whose rules the collection leaves out (added in 0.10.0): an array among `collection`, `database`, `connection`, `global`, read by `readScopesOff`, which drops anything else; follows a renamed collection | Yes |
 | `mongoster.formattingPane` | The Formatting pane of every collection's tab: `{ open, width, hidden }` (added in 0.10.0), read by `readFormattingPane`, which gives closed, 320 px and colors shown for anything else | Yes |
 | `mongoster.queryPane` | The width of the query pane of every collection's tab: `{ width }` (added in 0.9.0), read by `readQueryPane`, which gives the default (380 px) for anything else; where the query goes is the setting `mongoster.queryBar.position`, and a `side` stored by a build before that setting is ignored | Yes |
-| `mongoster.playgroundTargets` | The connection and database of each playground file | Yes |
+| `mongoster.playgroundTargets` | The connection and database of each playground file. In `workspaceState`, not `globalState`: the workspace's own state in VS Code, `workspaceState.json` in the desktop app | Yes |
 | `mongoster.backupFolder` | The last folder used for a backup | Yes |
 | `mongoster.savedQueries.lastPlace` | *For me* or *In the project*, offered first | Yes |
 | `mongoster.savedQueries.projectFolder` | The desktop app's project folder for saved queries | No |
 
-The five keys of a collection follow its rename (`moveCollectionState` in `src/collectionPanel.ts`). They are not
+The six keys of a collection (history, saved, expanded, layout, formatting, formattingOff) follow its rename (`moveCollectionState` in `src/collectionPanel.ts`). They are not
 deleted when the collection or its database is dropped, nor when the connection is removed: they stay in
 `globalState`, and come back if a collection of the same name is created again (RS4).
 
@@ -90,8 +90,8 @@ version before this are changed when Mongoster starts.
 
 ### The desktop app
 
-Besides the equivalents above, in its folder: `secrets.json`, the settings as `settings.json`, `globalState` as a JSON
-file, `window.json` (the window's bounds), written atomically by `JsonFile` in `src/standalone/vscode/storage.ts`, with mode `0600` (not `window.json`); files written by an older version are changed when the app starts.
+Besides the equivalents above, in its folder: `secrets.json`, the settings as `settings.json`, `globalState` and `workspaceState` as JSON
+files, written atomically by `JsonFile` in `src/standalone/vscode/storage.ts` with mode `0600`, and `window.json` (the window's bounds, written as it is by `src/standalone/main.ts`). The undo history and the scheduled tasks are in `globalStorage/` there. The window also keeps the side bar's width and the split of the tabs in its `localStorage` (`mongoster.sidebar`, `mongoster.split`), which can be lost; files written by an older version are changed when the app starts.
 `settings.json` also has the app's own `app.theme` and `app.layout`. `app.theme` was `system`, `dark` or `light`
 before the other themes came; those values still name the same themes (Mongoster Dark and Light). An unknown value,
 from a later version, reads as the default.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The description of the setting `mongoster.scheduledTasks.keepRunningInTray` names the tray's item as it is, `Open Mongoster`; it said `Open`.
+
 ## 0.12.0
 
 - **Copy, Cut and Paste in the connections view**: `Cut`, `Copy` and `Paste` in the context menu of a connection, a database, a collection, a view or a GridFS bucket, and `Ctrl+X` / `Ctrl+C` / `Ctrl+V` (`Cmd` on macOS) on the selected nodes. A connection pasted on a folder or a connection is a second connection with the same settings (`Production copy`); a database pasted on a connection is copied there, under a name you choose; collections, views and buckets pasted on a database (or on a connection, which asks for the database) are copied there whole, with their indexes and options, several at once. In their own database they become `orders_copy`; where they exist, you choose `Skip`, `Append`, `Replace matching` or `Drop and recreate`. After `Cut`, `Paste` moves instead: a connection to the folder, collections and databases to where they are pasted, without copying the documents when both are on the same connection. `Copy` also puts the names on the system's clipboard.
@@ -34,7 +38,7 @@
 - Exporting connections `Without passwords` or with a passphrase now takes a Redis password with an `@` in it whole; its end stayed in the file in clear text.
 - `Import Connections…` now says, in the list, when a connection signs in in a way that sends the password as it is or the machine's own credentials (`signs in with PLAIN`, `MONGODB-AWS`, `MONGODB-OIDC`, `GSSAPI`), and when its TLS or SSH key file is on another machine (`reads \\server\share\…`).
 - The desktop app on Linux without a keyring no longer encrypts new secrets with the key Electron uses there, which is the same on every machine: they are kept as on any system without a keychain, readable only by your account.
-- `Generate Code` now writes a `NumberLong` that is not a whole number as a string for the language to parse; a saved query from someone else could put its own code in the Python, Java, C# or Go that was generated.
+- `Code` now writes a `NumberLong` that is not a whole number as a string for the language to parse; a saved query from someone else could put its own code in the Python, Java, C# or Go that was generated.
 - A playground on a read-only connection can no longer change the profiler with `db.runCommand({ profile: … })` (reading its level with `-1` stays) or repair with `validate`.
 - The project's saved queries folder is now ignored when a symbolic link in the repository leads it out of the workspace folder: Mongoster would read, save and delete query files there.
 - In the desktop app a tab can no longer load the address of the window around it, which can run any command; no way to make a tab do so was known.

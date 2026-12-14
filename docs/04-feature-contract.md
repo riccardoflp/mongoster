@@ -9,8 +9,8 @@ A feature is something the user can do or see. In the code it is reached in one 
 
 - a **command** of `package.json`'s `contributes.commands`, registered in `src/extension.ts`, run from the tree, a
   menu or the Command Palette (`mongoster.dropCollection`);
-- a **message** from a tab's webview to its host class, handled in its `receive` (`{ type: 'deleteMany', … }` in
-  `src/collectionPanel.ts`), with its types in `src/shared/messages.ts`;
+- a **message** from a tab's webview to its host class, handled in its `receive` (`onMessage` in the collection tab:
+  `{ type: 'bulkApply', … }` in `src/collectionPanel.ts`), with its types in `src/shared/messages.ts`;
 - a **tool** of the MCP server (`find_documents`), in `src/mcpTools.ts` or a group of `src/mcp/`.
 
 What it does is spread over three layers, which the cards name:
@@ -122,14 +122,14 @@ changed ([07-roadmap.md](07-roadmap.md)). Cross-references use these prefixes on
 | File | Prefix | Area | Cards |
 | --- | --- | --- | --- |
 | `01-connections.md` | `connection.` | Saved connections: add, edit, TLS and SSH, test, remove, folders, color, read-only, import and export, secrets | now |
-| `02-tree.md` | `tree.` | The connections view: nodes, refresh, disconnect, the filter, colors of databases and collections, exclusions from searches, type-ahead | now: colors of databases and collections, exclusions, type-ahead |
-| `03-collection-tab.md` | `query.` | The collection tab: table, filter, sort, projection, builder, autocomplete, drag and drop, columns, conditional formatting, history, aggregate | now: conditional formatting |
+| `02-tree.md` | `tree.` | The connections view: nodes, refresh, disconnect, the filter, colors of databases and collections, exclusions from searches, type-ahead, Copy, Cut and Paste, dragging | now: colors of databases and collections, exclusions, type-ahead, Copy, Cut and Paste, dragging |
+| `03-collection-tab.md` | `query.` | The collection tab: table, filter, sort, projection, builder, autocomplete, drag and drop, columns, conditional formatting, history, aggregate | now: conditional formatting, the query pane, drops on Sort and Project, cancelling, the time limit, collation and hint, Project Visible Columns |
 | `04-documents.md` | `document.` | Writing documents: inline edit, edit in the editor, insert, duplicate, delete, selected rows, update many, delete many, restore a version | now |
 | `05-field-actions.md` | `field.` | Rename, remove or convert a field from its column header | now |
 | `06-databases.md` | `manage.` | Create, rename and drop databases and collections; view definitions; validation rules | now |
 | `07-undo.md` | `undo.` | The undo history: recording, the tab, undo, limits, per connection | now |
 | `08-redis-oplog.md` | `oplog.` | Publishing writes to Redis for redis-oplog | now |
-| `09-transfer.md` | `transfer.` | Export, import, copy a collection, generate test documents | now |
+| `09-transfer.md` | `transfer.` | Export, import, copy a collection, paste and move from the tree, generate test documents | now |
 | `10-backup.md` | `backup.` | Back up and restore in mongodump's formats | now |
 | `11-scheduled-tasks.md` | `task.` | Scheduled backups and exports | now |
 | `12-mcp.md` | `mcp.` | The MCP server for AI assistants and its tools | now |

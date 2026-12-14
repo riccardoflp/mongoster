@@ -173,7 +173,7 @@ Hides an index from the query planner without dropping it, to find out whether i
 use it again.
 
 - **Kind**: Operation
-- **Function**: `src/collectionPanel.ts › CollectionPanel.receive` (case `hideIndex`), through
+- **Function**: `src/collectionPanel.ts › CollectionPanel.onMessage` (case `hideIndex`), through
   `CollectionPanel.indexCommand`.
 - **Implemented in**: `src/webview/indexes.ts › IndexesView` (the button), `src/webview/main.ts` (`{ type:
   'hideIndex', name, hidden }`).
@@ -222,7 +222,7 @@ Drops an index after a confirmation that suggests hiding it first.
 - **Refuses**: `_id_`, quietly: no confirmation, nothing sent.
 - **Tested by**: *none*.
 - **Differs**: the confirmation does not say that the drop can't be undone from the undo history, as the confirmation
-  of `structure.apply` does (`src/collectionPanel.ts:936-939`).
+  of `structure.apply` does (`src/collectionPanel.ts:1025-1029`).
 
 Acceptance:
 

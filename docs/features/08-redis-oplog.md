@@ -15,7 +15,7 @@ The code is `src/redisOplog.ts` (`RedisOplog`, the sink `OplogSink`, a small RES
 part `src/shared/oplog.ts`, and `src/playground/oplogWrites.ts` for the playground. A write asks
 `RedisOplog.sink(target)` for its sink, which is `undefined` when the writes on that collection aren't published, and
 tells it what it changed: `inserted(ids)`, `updated(ids, fields)`, `removed(ids)`, `changes(before, after)`,
-`updatedBy(coll, ids, update)`, `removedOf(coll, ids, deleted)`.
+`updatedBy(coll, ids, update)`, `removedOf(coll, ids, deleted)`, or `publish(events)` with the events a copy made.
 
 ### `oplog.publish` — Publish the events of a write to Redis
 
@@ -48,7 +48,8 @@ Meteor app reads those documents again.
   `connection.secrets`, `undo.revert`.
 - **Tested by**: `test/unit/oplog.test.ts` (the pure part: `updatedFields`, `documentFields`, `inScope`, `meteorId and
   idStringify`, `oplogMessage`); `test/integration/shell.test.ts › 'playground writes published for redis-oplog'` (the
-  events of an `OplogSink`, with its queue replaced). The sending, the Redis connection and the order: *none*.
+  events of an `OplogSink`, with its queue replaced); `test/integration/paste.test.ts › 'the events for redis-oplog'` (what
+  a copy publishes). The sending, the Redis connection and the order: *none*.
 - **Differs**: some writes to documents made from the UI are not published (no `RedisOplog.sink`), which the README
   lists as not published but `AGENTS.md` and the product's promise ("Writes to documents reach redis-oplog") don't
   allow: importing documents (`transfer.import`), generated documents (`transfer.generate`), restoring a backup
@@ -61,7 +62,7 @@ Acceptance:
   `document.edit-in-editor`, `document.insert`, `document.insert-in-editor`, `document.delete`,
   `document.delete-selected`, `document.update-many`, `document.delete-many`, `document.restore-version`,
   `field.rename`, `field.remove`, `field.convert-type`, `undo.revert`, `transfer.copy-collection`, `transfer.paste`,
-  and the playground's writes
+  `transfer.move` for a collection it copies, and the playground's writes
   (`oplog.playground-writes`).
 - [ ] An edit of `qty` in the document `"abc"` of `shop.orders`, with the prefix `app:` and the namespace `tenant1`,
   publishes `{"e":"u","d":{"_id":"abc"},"f":["qty"]}` on `app:orders`, `app:tenant1::orders` and `app:orders::abc`.
@@ -83,7 +84,7 @@ Acceptance:
   done.
 - [ ] A document whose `_id` can't be a Meteor id (not a string, an `ObjectId` or a number) publishes nothing.
 - [ ] Not published, as the README says: GridFS, `$out` / `$merge`, `runCommand`, dropping collections.
-- [ ] (differs) Importing, generating, copying, restoring and the compare tab's writes publish the documents they
+- [ ] (differs) Importing, generating, restoring and the compare tab's writes publish the documents they
   insert, replace or delete.
 
 ### `oplog.scope` — Which databases and collections publish

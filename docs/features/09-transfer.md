@@ -1,7 +1,7 @@
 # Transfer
 
 Moving documents in and out of a collection: exporting them to a JSON, JSON Lines or CSV file, importing such a file,
-copying a collection to another database or connection, pasting databases and collections copied in the tree, and generating test documents that look like a collection's.
+copying a collection to another database or connection, pasting or moving databases and collections copied or cut in the tree, and generating test documents that look like a collection's.
 The user's side is in the [README › Features](../../README.md#features), items **Export**, **Import**, **Generating
 test documents** and **Copying collections**. Backups in mongodump's formats are in [10-backup.md](10-backup.md).
 
@@ -13,7 +13,7 @@ file, to read elsewhere or to import again ([README › Export](../../README.md#
 - **Kind**: Operation
 - **Function**: `src/transfer.ts › exportDocuments`, which streams through `writeExport`; `exportSource` checks the
   query or pipeline and opens the cursor.
-- **Implemented in**: `src/extension.ts` (`mongoster.exportCollection`), `src/collectionPanel.ts` (`receive`, case
+- **Implemented in**: `src/extension.ts` (`mongoster.exportCollection`), `src/collectionPanel.ts` (`onMessage`, case
   `export`), `src/webview/main.ts` (the `Export` button and `exportRows` for the selection), `src/shared/messages.ts`
   (`{ type: 'export'; source; expanded; layout; page?; count }`), `src/queries.ts › buildPipeline`, `src/shared/csv.ts`
   and `src/shared/columns.ts` for CSV (`transfer.csv-write`), `FileWriter` and `RemoteWriter` in `src/transfer.ts`.
@@ -29,7 +29,7 @@ file, to read elsewhere or to import again ([README › Export](../../README.md#
      `Current page (<first>–<last>)`;
   3. the file, in a save dialog titled `Export <collection>`, `<collection>.<json|jsonl|csv>` in the first workspace
      folder or the home folder.
-- **Reads**: `find(filter, { sort, projection, skip, limit, promoteLongs: false, batchSize: 1000 })` for a query;
+- **Reads**: `find(filter, { sort, projection, collation, hint, skip, limit, promoteLongs: false, batchSize: 1000 })` for a query;
   `aggregate(pipeline [+ $skip, $limit], { allowDiskUse: true, promoteLongs: false, batchSize: 1000 })` for a pipeline
   up to the stage shown. From the tree: the whole collection, no filter, sort or projection. The selection: the
   query's filter replaced by `{ _id: { $in: [...] } }`, or a `$match` on the `_id`s after the stage shown.
@@ -48,8 +48,8 @@ file, to read elsewhere or to import again ([README › Export](../../README.md#
   and $merge to be the last stage'`; `test/integration/scheduledTasks.test.ts › scheduled tasks › 'exports a
   collection with a filter and a projection, keeping the last two'` and `› 'exports CSV with the columns given, and
   fails without leaving a file'` (`exportSource` and `writeExport` through `runTask`); `exportDocuments`: none.
-- **Differs**: a JSON Lines export is read with `promoteValues` left on (`src/transfer.ts:48`, `:53`), so a `Double`
-  with a whole value (`42.0`) is written as `{"$numberInt":"42"}` by `EJSON.stringify` (`src/transfer.ts:93`) and is
+- **Differs**: a JSON Lines export is read with `promoteValues` left on (`src/transfer.ts:47`, `:52-56`), so a `Double`
+  with a whole value (`42.0`) is written as `{"$numberInt":"42"}` by `EJSON.stringify` (`src/transfer.ts:92`) and is
   imported again as an `Int32`; a whole `Double` beyond the 32-bit range becomes `$numberLong`. The README and the
   format's own description promise that JSON Lines keeps every type.
 
@@ -118,7 +118,7 @@ Inserts the documents of a JSON, JSON Lines or CSV file, or of a file in mongosh
   in `src/transfer.ts` (`transfer.import-files`); `src/shared/csv.ts` (`transfer.csv-read`); `src/history.ts`.
 - **Entry points**: `mongoster.importDocuments` **Import Documents…** on a collection in the connections view. Hidden
   from the Command Palette (`when: false`); without a tree node it does nothing.
-- **Offered when**: `viewItem == collection`: not on views, not on collections of read-only connections.
+- **Offered when**: `viewItem =~ /^collection(\.excluded)?$/`: not on views, not on collections of read-only connections.
 - **Asks**:
   1. the file, in an open dialog titled `Import into <database>.<collection>`, filters `JSON, JSON Lines, CSV`
      (`json`, `jsonl`, `ndjson`, `csv`) and `All files`;
@@ -386,7 +386,7 @@ GridFS buckets to a database, whole and several at once; `transfer.move` is the 
   view'`, `› 'replaces the documents with the same _id'`, `› 'drops and recreates collections and views'`, `› 'goes on
   after a collection that fails, and reports it'`, `› 'stops after the batch being written when it is cancelled'`; `› 'the events for redis-oplog' › 'are an insert for
   each document pasted, and none for a view'`.
-  The questions, the confirmation and the undo history: `test/integration/treeClipboard.test.ts` › `'Paste of collections'` (its eleven
+  The questions, the confirmation and the undo history: `test/integration/treeClipboard.test.ts` › `'Paste of collections'` (its ten
   tests), `› 'the undo of a paste'` (its three), `› 'Paste of a database'` (its two), with VS Code's windows scripted.
 
 Acceptance:
@@ -475,7 +475,7 @@ Inserts fake documents that look like a collection's, into it or into another co
 
 - **Kind**: Operation
 - **Function**: `src/generate.ts › Generator.start` (the destination: `Generator.pickTarget`).
-- **Implemented in**: `src/extension.ts` (`mongoster.generateDocuments`); `src/collectionPanel.ts` (`receive`, case
+- **Implemented in**: `src/extension.ts` (`mongoster.generateDocuments`); `src/collectionPanel.ts` (`onMessage`, case
   `generateDocuments`); `src/webview/schemaView.ts` (the `Generate…` button); `src/shared/messages.ts` (`{ type:
   'generateDocuments'; schema; filter }`); `src/shared/schema.ts › analyzeSchema`; `src/shared/generate.ts`
   (`transfer.generate-values`); `src/history.ts`.

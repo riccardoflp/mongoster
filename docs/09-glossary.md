@@ -48,7 +48,7 @@ these words; `catalog.py` reports the words of the **Avoid** column anywhere in 
 | row | A document as shown in the table; a sub-row is an element of an expanded array. | a document in the database | — | — |
 | column | A field as shown in the table, with its layout (hidden, order, width, pinned). | a field | — | `Column`, `ColumnLayout` |
 | query | A filter, a sort and a projection, run with `find`. | a pipeline | — | `QueryText`, `ParsedQuery` |
-| query bar | The inputs and buttons of the collection tab where the query or the pipeline is written and run: above the table, or in the query pane. | the toolbar: the top row with the mode tabs, `History`, `Export`, `Watch`, `Insert` | — | `.query-pane` in `src/collectionPanel.ts` |
+| query bar | The inputs and buttons of the collection tab where the query or the pipeline is written and run: above the table, or in the query pane. | the toolbar: the top row with the mode tabs, `History`, `Export`, `Watch`, `Insert` | — | `src/queryBarHtml.ts`, `src/webview/queryPane.ts` |
 | query pane | The query bar put at the right of the table, resizable; one choice for every collection, the setting `mongoster.queryBar.position`. | a VS Code panel or side bar | — | `QueryPane`, `QueryPaneUi` |
 | run | One execution of a query, a schema analysis or a chart of a collection tab, from its start to its result; what `Cancel` stops. Its operations carry a comment of its own on the server. | a scheduled task's run | — | `QueryRun`, `RunKind` |
 | time limit | The seconds a find or a pipeline of a collection tab may run before MongoDB stops it: the setting `mongoster.query.timeout`. | the connection's timeouts | — | `timeoutSeconds`, `TIMEOUT_SETTING` |
@@ -95,7 +95,7 @@ these words; `catalog.py` reports the words of the **Avoid** column anywhere in 
 | Meteor id | An `_id` a Meteor app can have: a string, an `ObjectId` or a number. Others are not published. | — | — | `src/shared/oplog.ts` |
 | backup | A copy of databases or collections in mongodump's formats: an archive (`.agz`) or a folder. | an export; a copy of a collection | — | `src/backup.ts` |
 | archive | mongodump's single-file format: `.agz` (gzipped) or `.archive`. | a backup folder | — | `src/archive.ts` |
-| checksum | The CRC-64 of a collection's data in an archive, checked on restore. | the fingerprint of a document | — | `Crc` |
+| checksum | The CRC-64 of a collection's data in an archive, checked on restore. | the fingerprint of a document | — | `Crc64` in `src/archive.ts` |
 | restore | Writing a backup back into a deployment. | undo | — | `CollectionRestore` |
 | export | Writing documents to a JSON, JSON Lines or CSV file. | a backup | — | `src/transfer.ts` |
 | scheduled task | A backup or export that runs by itself at set times. A *run* is one execution of it. | a VS Code task | cron job | `ScheduledTask`, `TaskRun` |

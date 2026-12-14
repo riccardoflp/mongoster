@@ -2,12 +2,13 @@
 
 The tab of a collection or a view: the table, the query bar, the pipeline editor and the other sections. The user's
 side is in the README's [Features](../../README.md#features). This area is one of those written when it is next
-changed ([07-roadmap.md](../07-roadmap.md)): it has the cards of conditional formatting only, from proposals
+changed ([07-roadmap.md](../07-roadmap.md)): it has the cards of conditional formatting, from proposals
 [0002](../proposals/0002-conditional-formatting.md) and
 [0003](../proposals/0003-formatting-by-field-scopes-and-pane.md) (D18, D21 in [08-decisions.md](../08-decisions.md));
 the table, the query, the
 builder, the pipeline and the columns get theirs when they change. The place of the query, above or beside the
-results, and dropping a field on Sort or Project have theirs since they changed.
+results, and dropping a field on Sort or Project have theirs since they changed, and so do cancelling a query, its time
+limit, collation and hint, and `Project Visible Columns` (0.11.0).
 
 Conditional formatting writes nothing to the database. Its rules are Mongoster's own state, kept for the user in
 `globalState`, one key per formatting scope (`mongoster.formatting.<connection>/<database>/<collection>`,

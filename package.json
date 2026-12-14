@@ -1246,7 +1246,7 @@
         "mongoster.scheduledTasks.keepRunningInTray": {
           "type": "boolean",
           "default": false,
-          "markdownDescription": "Desktop app only: when there are enabled scheduled tasks, closing the window keeps the app running in the system tray (menu bar on macOS) so that the tasks keep running. `Open` in the tray icon's menu shows the window again, `Quit` closes the app. VS Code runs scheduled tasks only while one of its windows is open.",
+          "markdownDescription": "Desktop app only: when there are enabled scheduled tasks, closing the window keeps the app running in the system tray (menu bar on macOS) so that the tasks keep running. `Open Mongoster` in the tray icon's menu shows the window again, `Quit` closes the app. VS Code runs scheduled tasks only while one of its windows is open.",
           "order": 12
         }
       }

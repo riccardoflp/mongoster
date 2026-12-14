@@ -94,7 +94,7 @@ or a collection ([README › Backup and restore](../../README.md#features)).
 - **Entry points**: `mongoster.restore` **Restore from Backup…** on a connection, a database or a collection in the
   connections view. Hidden from the Command Palette (`when: false`); without a tree node it does nothing.
 - **Offered when**: on connections and databases of connections that are not read-only; on collections with
-  `viewItem == collection` (not views, not read-only).
+  `viewItem =~ /^collection(\.excluded)?$/` (not views, not read-only).
 - **Asks**, each with the title `Restore into <where>: <step>`:
   - On a connection or a database:
     1. `backup`: **Archive** (`a single .agz or .archive file (mongodump --archive)`) or **Folder** (`a folder backup

@@ -94,8 +94,8 @@ Mongoster is one code base built by `esbuild.mjs` into several bundles, which ru
 
 These are kept everywhere today; breaking one breaks a bundle or the desktop app.
 
-- **`src/shared/`** imports only other `src/shared` modules and small pure libraries (`json5`). No `vscode`, no `mongodb`, no Node APIs.
-- **`src/webview/`** imports only `src/shared` (and `chart.js` in `chartjs.ts`). Values from the database reach it as relaxed EJSON plain objects (`{ $oid: … }`, `{ $date: … }`), never as BSON classes.
+- **`src/shared/`** imports only other `src/shared` modules and small pure libraries (`json5`). No `vscode`, no `mongodb`, no Node APIs. Two exceptions, in modules no webview imports: `connectionsFile.ts` uses Node's `crypto` for the encrypted connection files, and it and `collectionColors.ts` import types (only types) from the host's `connections.ts` and `transport.ts`.
+- **`src/webview/`** imports only `src/shared` (and `chart.js` in `chartjs.ts`, its types in `chartView.ts`). Values from the database reach it as relaxed EJSON plain objects (`{ $oid: … }`, `{ $date: … }`), never as BSON classes.
 - **The extension host** may import `vscode`, but only the part of the API that `src/standalone/vscode` implements: `npm run typecheck` checks the code against both. Using a new VS Code API means implementing it there too (or the desktop app breaks at run time).
 - **Logic that needs no VS Code** goes in modules without a `vscode` import (e.g. `src/relationsAnalysis.ts`, `src/mcp/*.ts`, `src/oplogHistory.ts`, `src/taskRunner.ts`), so it can be tested against a real mongod. Modules that import `vscode` only for types or classes get `test/stubs/vscode.ts` in the tests.
 
@@ -280,7 +280,7 @@ Tools that return documents or field values are offered only with `mongoster.mcp
 - `theme.ts` – the base dark and light colors, a theme's variables from its palette, the preset colors Mongoster contributes (`src/shared/colors.ts`), the color theme file the extension reads the syntax colors from
 - `themes.ts` – the seventeen themes as data: id, name, kind, palette or exact colors, syntax colors, the window's color in the islands layout
 - `vscode/` – the `vscode` module: `index.ts` (exports), `base.ts` (value types), `commands.ts`, `contributions.ts` (reads `package.json`), `documents.ts` (text documents, file systems, providers), `tree.ts`, `ui.ts` (messages, quick picks, dialogs, progress), `webview.ts`, `resources.ts` (the URLs of the app's own files), `storage.ts`, `decorations.ts`, `watcher.ts` (`fs.watch`), `appearance.ts`, `bridge.ts`, `runtime.ts`
-- `shell/` – the window: `main.ts`, `workbench.ts` (tabs), `tree.ts` (the side bar's tree: loading, keys, type-ahead, several rows selected, the key bindings of the tree, dragging rows), `editor.ts` (Monaco), `panels.ts` (webview frames), `quickInput.ts`, `notifications.ts`, `settings.ts`, `themePreviews.ts` (the color themes to click in the empty tab area), `titleBar.ts` (the window's own title bar: the menus, opened by the host, the active tab's name, the window's buttons), `dom.ts`, `shell.html`, `shell.css`, `webview-default.css`
+- `shell/` – the window: `main.ts`, `workbench.ts` (tabs), `tree.ts` (the side bar's tree: loading, keys, type-ahead, several rows selected, the key bindings of the tree, dragging rows), `editor.ts` (Monaco), `panels.ts` (webview frames), `quickInput.ts`, `notifications.ts`, `settings.ts`, `themePreviews.ts` (the color themes to click in the empty tab area), `titleBar.ts` (the window's own title bar: the menus, opened by the host, the active tab's name, the window's buttons), `dom.ts`, `css.d.ts` (declares the `.css` files the window imports), `shell.html`, `shell.css`, `webview-default.css`
 - `electron-builder.yml`, `build/` – the installers
 
 ### Other files

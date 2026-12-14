@@ -20,7 +20,7 @@ opens that collection.
 - **Implemented in**: `src/extension.ts` (command `mongoster.createDatabase`: refreshes the tree, opens the collection
   tab); `src/manage.ts › databaseNameError`, `collectionNameError`.
 - **Entry points**: `mongoster.createDatabase` (**Create Database…**) in a connection's context menu.
-- **Offered when**: `viewItem =~ /^connection(\.connected)?(\.nohistory)?$/`: any connection that isn't read-only,
+- **Offered when**: `viewItem =~ /^connection(\.connected)?(\.nohistory)?(\.excluded)?$/`: any connection that isn't read-only,
   connected or not. Not in the Command Palette (`when: false`); with no argument it does nothing.
 - **Asks**:
   1. an input box **Create Database (1/2)**, `Database name on <connection>`, checked by `manage.name-rules` and
@@ -56,7 +56,7 @@ Creates a collection in a database, with options such as capped or time series.
   options in mongosh syntax); `src/manage.ts › collectionNameError`.
 - **Entry points**: `mongoster.createCollection` (**Create Collection…**) in a database's context menu, and its `+`
   button on the database node.
-- **Offered when**: `viewItem == database` (a database of a connection that isn't read-only). Not in the Command
+- **Offered when**: `viewItem =~ /^database(\.excluded)?$/` (a database of a connection that isn't read-only). Not in the Command
   Palette (`when: false`); with no argument it does nothing.
 - **Asks**:
   1. an input box **Create Collection in <database> (1/2)**, `Collection name`, checked by `manage.name-rules` and
@@ -94,7 +94,7 @@ expanded columns follow the new name.
   moveCollectionState`, `CollectionPanel.close`, `CollectionPanel.show`; `src/queryHistory.ts ›
   QueryHistory.stateKeys`; `src/relationsAnalysis.ts` (`RelationsCache.invalidate`).
 - **Entry points**: `mongoster.renameCollection` (**Rename Collection…**) in a collection's context menu.
-- **Offered when**: `viewItem == collection`: not on views, not on read-only connections. Not in the Command Palette
+- **Offered when**: `viewItem =~ /^collection(\.excluded)?$/`: not on views, not on read-only connections. Not in the Command Palette
   (`when: false`); with no argument, or on a view, it does nothing.
 - **Asks**: an input box **Rename Collection <database>.<collection>**, `New name`, filled with the current name,
   checked by `manage.name-rules` and against the other collections (`A collection with this name already exists`).
@@ -184,7 +184,7 @@ confirmation.
 - **Implemented in**: `src/extension.ts` (command `mongoster.dropCollection`: closes the tabs, refreshes the tree);
   `src/manage.ts › Manager.typeToConfirm`; `src/collectionPanel.ts › CollectionPanel.close`.
 - **Entry points**: `mongoster.dropCollection` (**Drop…**) in the context menu of a collection or a view.
-- **Offered when**: `viewItem =~ /^(collection|view)$/`: not on read-only connections. Not in the Command Palette
+- **Offered when**: `viewItem =~ /^(collection|view)(\.excluded)?$/`: not on read-only connections. Not in the Command Palette
   (`when: false`); with no argument it does nothing.
 - **Asks**:
   - a collection: an input box **Drop Collection <database>.<collection>**, prompt `Deletes 1,234 documents and 2
@@ -228,7 +228,7 @@ Drops a database with all its collections, after the user types its name.
   `src/manage.ts › Manager.typeToConfirm`; `src/collectionPanel.ts › CollectionPanel.close`; `src/gridfs.ts ›
   GridFSPanel.close`.
 - **Entry points**: `mongoster.dropDatabase` (**Drop Database…**) in a database's context menu.
-- **Offered when**: `viewItem == database`: not on read-only connections. Not in the Command Palette (`when: false`);
+- **Offered when**: `viewItem =~ /^database(\.excluded)?$/`: not on read-only connections. Not in the Command Palette (`when: false`);
   with no argument it does nothing.
 - **Asks**: an input box **Drop Database <database>**, prompt `Deletes 3 collections with all their documents. This
   cannot be undone. Type "<database>" to confirm.`, placeholder the name, refusing anything else with
@@ -321,7 +321,7 @@ Opens the source and the pipeline of a view as JSON in an editor tab; saving app
   an error of MongoDB → `Not applied: <error>`. The tab stays unsaved.
 - **Tested by**: *none*.
 - **Differs**: whether the tab is read-only is decided when it opens and written in its URI (`?ro=1`,
-  `src/extension.ts:52-55`, `src/definitionFs.ts:42`); a save checks only that flag (`src/definitionFs.ts:103`), not
+  `src/extension.ts:73-76`, `src/definitionFs.ts:42`); a save checks only that flag (`src/definitionFs.ts:103`), not
   the connection: a tab opened before the connection was made read-only still applies its changes.
 
 Acceptance:
@@ -370,7 +370,7 @@ them. A collection without rules gets a `$jsonSchema` generated from its documen
 - **Uses**: `manage.generate-json-schema`.
 - **Tested by**: *none* (the generated schema: see `manage.generate-json-schema`).
 - **Differs**: as `manage.edit-view`: read-only is the `?ro=1` of the tab's URI, set when it opened
-  (`src/extension.ts:52-55`, `src/collectionPanel.ts:320`), and a save checks only that (`src/definitionFs.ts:103`).
+  (`src/extension.ts:73-76`, `src/collectionPanel.ts:404-406`), and a save checks only that (`src/definitionFs.ts:103`).
 
 Acceptance:
 

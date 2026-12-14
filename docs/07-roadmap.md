@@ -77,11 +77,29 @@ followed the checklist *Every user-visible change* of `AGENTS.md`.
 7. **The collection tab's two largest files, in part** (R6.4). The page's markup moved to `src/collectionHtml.ts`
    and the running of queries to `src/queryRunner.ts`, tested against mongod: `src/collectionPanel.ts` went from
    1,581 lines to 1,212. The drag & drop moved to `src/webview/queryDrop.ts`, but `src/webview/main.ts` is still
-   2,122 lines: the table, the selection of rows and the references are the next parts to move out, each with the
+   2,138 lines: the table, the selection of rows and the references are the next parts to move out, each with the
    next change to it.
 
 **Exit**: the entries in `## Unreleased` and in the README; their cards with **Tested by**, and
 `python docs/catalog.py docs` says *no problems*; `npm run typecheck`, `npm test` and `npm run test:integration` pass.
+
+## Asked by the user after 0.11 (done, released in 0.12.0)
+
+Changes to the connections view, built alongside the milestones below; each followed the checklist *Every
+user-visible change* of `AGENTS.md`.
+
+1. **Copy and Paste in the connections view** (`tree.copy`, `tree.paste-plan`, `transfer.paste`, `connection.paste`):
+   connections, databases, collections, views and GridFS buckets, with the keys of the tree.
+2. **Cut and moving** (`tree.cut`, `transfer.move`): a connection to a folder, collections and databases to where
+   they are pasted, renamed on the server when both are on the same connection. A move is not recorded in the undo
+   history.
+3. **Dragging in the connections view** (`tree.drag`), with the same confirmation as `Paste`.
+4. **`Rename Database…`** (`manage.rename-database`).
+5. **The copies published to redis-oplog** (`oplog.publish`, Q10 in part): `Copy Collection To…` and `Paste`.
+
+**Exit**: the entries in the CHANGELOG's `## 0.12.0` and in the README; their cards with **Tested by**
+(`test/unit/paste.test.ts`, `test/unit/moved.test.ts`, `test/integration/paste.test.ts`,
+`test/integration/treeClipboard.test.ts`).
 
 ## M3 — Close the gaps that can lose data
 
@@ -130,8 +148,8 @@ The order is the proposed one: the areas that write first.
 | 3 | `18-monitor.md` (`monitor.`) | Kills operations, changes the profiler, steps down a primary, stops the balancer |
 | 4 | `17-gridfs.md` (`gridfs.`) | Uploads, replaces and deletes files; nothing can be undone |
 | 5 | `23-saved-queries.md` (`saved-query.`) | Files shared through git (11-data.md) |
-| 6 | `03-collection-tab.md` (`query.`) | The largest area; reads, but it is where most writes start |
-| 7 | `02-tree.md` (`tree.`) | |
+| 6 | `03-collection-tab.md` (`query.`), the rest of it | The largest area; reads, but it is where most writes start. It has the cards of what changed since 0.9.0 |
+| 7 | `02-tree.md` (`tree.`), the rest of it | It has the cards of colors, exclusions, type-ahead and the clipboard |
 | 8 | `21-relations.md` (`relations.`) | |
 | 9 | `22-analysis.md` (`analysis.`) | |
 | 10 | `20-search.md` (`search.`) | |

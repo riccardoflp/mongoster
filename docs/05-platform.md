@@ -9,7 +9,7 @@ extension, `src/standalone/vscode/` in the desktop app ([D1](08-decisions.md#d1-
 | What | Version | Where it is said |
 | --- | --- | --- |
 | VS Code | 1.90 | `package.json` › `engines.vscode` |
-| Node.js, to build | 20 (the CI uses 22) | [06-testing.md](06-testing.md#setup) |
+| Node.js, to build | 22.18 (the CI uses 22) | [06-testing.md](06-testing.md#setup) |
 | MongoDB | 4.2 | the driver ([D4](08-decisions.md#d4--the-official-nodejs-driver-mongodb-42-or-later)) |
 | Search indexes | Atlas, an Atlas local deployment, or MongoDB Community 8.3 with `mongot` | `index.` cards |
 | Desktop app | Windows, macOS (Intel and Apple silicon), Linux (AppImage), as Electron supports them | `electron-builder.yml` |
@@ -19,15 +19,15 @@ extension, `src/standalone/vscode/` in the desktop app ([D1](08-decisions.md#d1-
 | Need | VS Code API used | In the desktop app (`src/standalone/vscode/`) |
 | --- | --- | --- |
 | Commands, menus with `when` clauses, key bindings | `commands`, `package.json` › `contributes` | `commands.ts`, `contributions.ts` read `package.json`; the window draws the menus |
-| The connections view | `TreeDataProvider`, `TreeView`, `FileDecorationProvider` | `tree.ts`, `decorations.ts`; the window's side bar |
+| The connections view | `TreeDataProvider`, `TreeView` (`canSelectMany`), `TreeDragAndDropController` with `DataTransfer`, `FileDecorationProvider` | `tree.ts`, `decorations.ts`; the window's side bar |
 | Tabs | `createWebviewPanel`, `postMessage` | `webview.ts`; frames in the window, served by `mongoster-app://` |
 | Documents and definitions in editor tabs | `FileSystemProvider` for `mongoster://` and `mongoster-def://` | `documents.ts`; Monaco in the window |
 | Playgrounds | text documents, CodeLens, completion, status bar | `documents.ts`; Monaco, files saved where the user chooses |
 | Questions to the user | `showWarningMessage` (modal), `showQuickPick`, `showInputBox`, open and save dialogs | `ui.ts`; the window's quick input and Electron's dialogs |
 | Progress with `Cancel` | `withProgress` | `ui.ts`; notifications in the window |
 | Secrets | `context.secrets` (`SecretStorage`) | `storage.ts`: `secrets.json` encrypted with `safeStorage` |
-| Small state | `context.globalState` | `storage.ts`: a JSON file in the app's folder |
-| Larger files | `context.globalStorageUri` | the app's folder |
+| Small state | `context.globalState`, `context.workspaceState` (the playgrounds' connections) | `storage.ts`: a JSON file each in the app's folder (`workspaceState.json` for the second) |
+| Larger files | `context.globalStorageUri` | `globalStorage/` in the app's folder |
 | Settings | `workspace.getConfiguration('mongoster')` | `storage.ts`: `settings.json`; the Settings tab |
 | Watching saved query files | `createFileSystemWatcher` | `watcher.ts` (`fs.watch`) |
 | Theme colors | the active color theme's files, `--vscode-*` CSS variables | `theme.ts`, `themes.ts`: seventeen themes as the same variables, chosen with `app.theme` |
@@ -43,7 +43,7 @@ extension, `src/standalone/vscode/` in the desktop app ([D1](08-decisions.md#d1-
 | --- | --- | --- |
 | Secrets | VS Code's `SecretStorage` (the system's keychain through VS Code) | `secrets.json` in the app's folder, encrypted with `safeStorage` (DPAPI on Windows, Keychain on macOS, libsecret on Linux); **in clear text when no keychain is available** (see T2 in [10-security.md](10-security.md)) |
 | Connections, layouts, query history | `globalState` | a JSON file in the app's folder |
-| Undo history, scheduled tasks | `globalStorage/riccardofilippozzi.mongoster/` (on Windows under `%APPDATA%\Code\User\`) | the app's folder |
+| Undo history, scheduled tasks | `globalStorage/riccardofilippozzi.mongoster/` (on Windows under `%APPDATA%\Code\User\`) | `globalStorage/` in the app's folder |
 | Settings | VS Code's settings | `settings.json` in the app's folder |
 | The app's folder | — | `%APPDATA%\Mongoster`, `~/Library/Application Support/Mongoster`, `~/.config/Mongoster`, or `MONGOSTER_USER_DATA` |
 
