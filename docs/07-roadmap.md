@@ -105,7 +105,7 @@ user-visible change* of `AGENTS.md`.
 
 The rows of [13-risks.md](13-risks.md) whose *What we do* says M3, each in its own commit with a test that failed
 before, in this order: the ones that lose data or write where they must not (RS3, RS8, RS1, RS2, RS9, RS10, RS11,
-RS13), then secrets and privacy (RS5, RS6, RS7, and RS29 once its proposal is accepted), then what the user sees
+RS13, RS47), then secrets and privacy (RS5, RS6, RS7, RS48, and RS29 once its proposal is accepted), then what the user sees
 wrong (RS12). Q10 and Q11 are answered first, because they decide what some of those cards should say.
 
 The security analysis of 0.10.0 found RS24 to RS46. Most were fixed right after it, each with its test, and are in

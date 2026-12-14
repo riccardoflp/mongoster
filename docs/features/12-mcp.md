@@ -265,8 +265,8 @@ Rules:
 - On (the default): all 32 tools are listed and can be called, and return what their cards say.
 - Off: these seven are neither listed by `tools/list` nor callable: `find_documents`, `aggregate`, `distinct_values`,
   `explain_query`, `watch_changes`, `write_history`, `mongoster_write_details`. The other 25 stay.
-- Off, `count_documents` gives only a collection's total: a filter that is not empty is refused before anything is
-  sent, because a count per filter tells the values one question at a time (`{ email: /^a/ }`).
+- Off, `count_documents` gives only a collection's total: a filter that is not empty is refused before the count is
+  sent (only the check that the collection exists runs), because a count per filter tells the values one question at a time (`{ email: /^a/ }`).
 - Off, what could quote a value is given as its shape, the values replaced by `?` and the field names and operators
   kept: the command of each operation of `current_operations` (the name of its collection and the numbers of its sort
   and projection stay), a view's pipeline (`collection_options`, `collection_stats`), the partial filter expression
@@ -281,7 +281,7 @@ Rules:
   the values it failed on: `server error 241 (ConversionFailure); its text is left out because
   mongoster.mcp.readDocuments is off`. Errors that are not the server's (the network, a filter that cannot be parsed)
   keep their text.
-- `tools/list` declares `listChanged: false`: a client that listed the tools before the setting changed keeps its list
+- `initialize` declares `tools: { listChanged: false }`: a client that listed the tools before the setting changed keeps its list
   until it lists them again, and a call to a tool left out gets the JSON-RPC error -32602 `Unknown tool: <name>`.
 
 Examples:
@@ -316,8 +316,8 @@ The JSON-RPC 2.0 messages the server understands, and how a tool's success or fa
 - **Kind**: Derivation
 - **Function**: `src/shared/mcp.ts › handleMessage`
 - **Implemented in**: `src/mcp/http.ts › handleRequest` (HTTP, batches of at most 20 messages),
-  `src/mcpServer.ts › McpServer.handle` (its caller, with the log callback), `INSTRUCTIONS` and
-  `ServerInfo` in `src/mcpServer.ts`.
+  `src/mcpServer.ts › McpServer.handle` (its caller, with the log callback), `INSTRUCTIONS` in
+  `src/mcpServer.ts`, which fills the `ServerInfo` of `src/shared/mcp.ts`.
 - **Uses**: `mcp.read-documents`, `mcp.log`.
 - **Tested by**: *none* of its own. Every integration test of the tools goes through it with
   `test/integration/mcpHelpers.ts › callTool`, and `test/unit/mcpHttp.test.ts` covers the HTTP side (`mcp.server`).
@@ -381,9 +381,11 @@ Rules:
   `No connection "<name>". Connections: <names>.` (`none` when there is no connection).
 - A tool on a connection that is not connected connects it, as opening it in the tree would.
 - `database` and `collection` must exist: `<database>.<collection> doesn't exist on <connection>: use list_collections.`
-  `collection` without `database` gives `collection needs database.`
-- A `collection` whose name starts with `system.` is refused in every database, by every tool that takes a
-  collection: `<database>.<collection> is a system collection: Mongoster's MCP server doesn't read the system.*
+  `collection` without `database` gives `collection needs database.` `mongoster_writes`, `redis_oplog_status` and
+  `write_history` don't check that they exist, and `watch_changes` takes a collection that doesn't exist yet.
+- A `collection` whose name starts with `system.` is refused in every database, by every tool that reads the
+  collection or opens a tab on it (`mongoster_writes` and `redis_oplog_status` only filter Mongoster's own state by
+  the name, and take any): `<database>.<collection> is a system collection: Mongoster's MCP server doesn't read the system.*
   collections (users, profiler, views…).` The tools that need one read it by themselves (`slow_queries` the profiler).
 - The oplog (`oplog.rs` or `oplog.$main` in the `local` database) is refused the same way, because it holds the
   writes to the system collections: `local.oplog.rs is the oplog: Mongoster's MCP server doesn't read it as a
@@ -434,6 +436,11 @@ A result must not flood the model's context, and a query must not run for long o
 - **Differs**: `list_connections`, `list_databases` and `list_collections` return their JSON without `truncate`
   (`src/mcpTools.ts`, their `run`), so a deployment with thousands of databases or collections returns all of
   them. AGENTS.md asks every tool's output to be bounded by `MAX_OUTPUT` and `MAX_TIME_MS`.
+  `sharding_status` and `describe_relations` run through `src/sharding.ts` and `src/relationsAnalysis.ts`, which
+  bound their aggregations, counts and samples at 15 and 20 seconds and send `hello`, `buildInfo`, `listShards`,
+  `balancerStatus`, `balancerCollectionStatus`, `shardingState`, `getShardMap`, `serverStatus`, the finds on the
+  `config` database, `listCollections` and `listIndexes` without `maxTimeMS`. `watch_changes` bounds its change
+  stream by `waitSeconds` plus 30 seconds, not by `maxTimeMS`.
 
 Rules:
 
@@ -463,7 +470,7 @@ Examples:
 Acceptance:
 
 - [ ] (differs) No tool returns more than 60,000 characters.
-- [ ] Every query or command a tool sends carries `maxTimeMS: 30000`.
+- [ ] (differs) Every query or command a tool sends carries `maxTimeMS: 30000`.
 
 ### `mcp.refuse-write-stages` — Refuse pipelines that write, are not a plain read, or read a system collection
 
@@ -489,6 +496,9 @@ refused before anything is sent.
   `› 'refuses the oplog of local as a collection, whatever the setting'`;
   `test/integration/mcpGate.test.ts › 'what is refused whatever the setting' › 'the system collections'`,
   `› 'the stages that are not a plain read of the collection'`.
+- **Differs**: `watch_changes` does not check its `filter` for `$where`, `$function` or `$accumulator`: it parses it
+  with `toBson` and sends it as the `$match` of its change stream (`src/mcp/changes.ts`, its `run`), without the
+  check the context's `query` and `pipeline` make.
 
 Rules:
 
@@ -531,7 +541,9 @@ Acceptance:
 - [ ] No tool reads a `system.*` collection the caller named, as its collection or as the source of a `$lookup`,
   `$graphLookup` or `$unionWith`; `write_history` leaves out the writes to the `system.*` collections.
 - [ ] No tool reads the oplog of `local` as a collection, named or joined.
-- [ ] No tool sends a filter, a projection or a pipeline with `$where`, `$function` or `$accumulator`, at any depth.
+- [ ] (differs) No tool sends a filter, a projection or a pipeline with `$where`, `$function` or `$accumulator`, at
+  any depth: `watch_changes` does not check its `filter` for them (`src/mcp/changes.ts`, its `run`, parses it with
+  `toBson` and not through the context's `query`).
 
 ### `mcp.log` — The Mongoster MCP output channel
 
@@ -580,8 +592,9 @@ found with a query or an aggregation.
   `› 'offers only read-only tools'`,
   `› 'leaves out the tools that return documents when readDocuments is off'`; the three lists against a fake client:
   `test/unit/exclusions.test.ts › 'the lists of the MCP server' › 'leave out the excluded connections, databases and
-  collections'`, `› 'still answer for what is asked for by name, and say when everything is excluded'`. None of the six
-  tools is run against a server by a test.
+  collections'`, `› 'still answer for what is asked for by name, and say when everything is excluded'`. Against a
+  server, `describe_collection`, `find_documents` and `aggregate` are run only by `test/integration/mcpGate.test.ts`;
+  the three lists are not run against a server by a test.
 
 The tools:
 
@@ -610,7 +623,7 @@ Acceptance:
   document, `none returned` and `[]`.
 - [ ] `aggregate` starts with `shop.orders: 20 results (the first 20; there are more).` when the pipeline gives more
   than `limit`.
-- [ ] Values keep their BSON type in the text: `ObjectId("…")`, `ISODate("…")`, `NumberLong(…)`, `Decimal128(…)`.
+- [ ] Values keep their BSON type in the text: `ObjectId("…")`, `ISODate("…")`, `NumberLong(…)`, `NumberDecimal("…")`.
 - [ ] A view can be described, found and aggregated like a collection.
 
 ### `mcp.debugging-tools` — Follow what an application writes
@@ -901,7 +914,7 @@ Acceptance:
   without the values typed in them: `filter: { email: ?, age: { $gt: ? } }`, `sort: { createdAt: -1 }`; the head says
   `(their values are replaced by ? because mongoster.mcp.readDocuments is off)` (`mcp.read-documents`).
 - [ ] With `mongoster.mcp.readDocuments` off, `count_documents` with a filter that is not empty is refused before
-  anything is sent, with `A filter is refused because mongoster.mcp.readDocuments is off: …`; with no filter, or `{}`,
+  the count is sent, with `A filter is refused because mongoster.mcp.readDocuments is off: …`; with no filter, or `{}`,
   it gives the total and the estimate (`mcp.read-documents`).
 - [ ] With `mongoster.mcp.readDocuments` off, `collection_options` gives
   `Validator ($jsonSchema; field names and types only, mongoster.mcp.readDocuments is off): …` and
@@ -926,7 +939,7 @@ search, a change stream, the server monitor, an explain plan or the undo history
 - **Uses**: `mcp.arguments`, `mcp.refuse-write-stages`, `undo.show`.
 - **Tested by**: `test/unit/mcpWorkspace.test.ts › 'open tools' › 'open_watch opens the scope, checking the collection and the deployment'`,
   `› 'open_monitor opens a section'`, `› 'open_explain opens a find query or a pipeline with explain'`,
-  `› 'open_history opens the Undo History tab'`. `open_query` and `open_aggregation` have no test; `open_search`: `test/unit/mcpTools.test.ts › 'open_search' › 'refuses a regular expression that repeats a group that repeats or has alternatives'`, `› 'reads every document only of one collection'`.
+  `› 'open_history opens the Undo History tab'`. `open_aggregation` has no test, and `open_query` only its refusal of a system collection (`test/unit/mcpGate.test.ts › 'system collections' › 'are refused to the tools that take a collection, whatever readDocuments is'`); `open_search`: `test/unit/mcpTools.test.ts › 'open_search' › 'refuses a regular expression that repeats a group that repeats or has alternatives'`, `› 'reads every document only of one collection'`.
 
 The tools (all offered with `mongoster.mcp.readDocuments` off):
 

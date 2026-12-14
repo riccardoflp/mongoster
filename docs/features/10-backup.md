@@ -25,7 +25,7 @@ which `mongorestore` and `Restore from Backup…` read back ([README › Backup 
   `<database>.<collection>`):
   1. on a connection with more than one database: `databases`, all its databases except `admin`, `local` and `config`,
      all checked; on a database with more than one collection: `collections`, all except `system.*`, all checked, views
-     marked `view`;
+     marked `view` and time series collections `timeseries` (offered, then left out);
   2. `format`: **Archive (.agz)** (`a single gzipped file; restore with mongorestore --gzip --archive`), **Folder,
      compressed (gzip)** (`.bson.gz files; restore with mongorestore --gzip --dir`), **Folder, uncompressed** (`.bson
      files`);
@@ -108,8 +108,9 @@ or a collection ([README › Backup and restore](../../README.md#features)).
        it, whatever its name;
     4. on a connection with one database chosen: `database`, the name to restore it under: its own by default, or
        empty, with `(its own name isn't proposed: <why>)` in the prompt, when that is a system database's or not valid;
-    5. for each database with more than one collection: `collections of <database>`, all checked, with their size, or
-       `view or metadata only`;
+    5. for each database with more than one collection: `collections of <database>`, all checked; from a folder with
+       their size, or `view or metadata only`; from an archive with `view` or `timeseries` on those that are not
+       collections;
   - On a collection: a `.bson` or `.bson.gz` file (its `.metadata.json` or `.metadata.json.gz` next to it is used when
     there is one) or an archive (filters `BSON or archive (mongodump)` and `All files`); for an archive, the
     collection of the archive to restore into it (`collection of the archive`, the same name first), unless it has
@@ -139,8 +140,10 @@ or a collection ([README › Backup and restore](../../README.md#features)).
 - **Read-only**: Refused on a read-only connection: `The connection <name> is read-only: nothing can be restored into
   it.`
 - **Undo**: With Add documents, recorded in the undo history (`undo.record`), one operation per collection, `Restore
-  <file>` (a folder) or `Restore <collection> from <archive>`, holding the `_id`s inserted; a collection of more than
-  `mongoster.history.maxDocumentsPerOperation` documents is not recorded. With Drop and restore, not recorded, and the
+  <file>` (the `.bson` or `.bson.gz` file, from a folder or chosen for a collection) or `Restore <collection of the
+  archive> from <archive>`, holding the `_id`s inserted; a collection to which more than
+  `mongoster.history.maxDocumentsPerOperation` documents are added (or whose `_id`s take more than
+  `mongoster.history.maxOperationSizeMB`) is not recorded. With Drop and restore, not recorded, and the
   confirmation says `this can't be undone`. When the undo history is off for the connection, the confirmation says
   that it can't be undone (differs).
 - **redis-oplog**: Not published (differs).
@@ -149,8 +152,9 @@ or a collection ([README › Backup and restore](../../README.md#features)).
   error>`, `Index not created — <collection>.<index>: <error>` (for a TTL index kept off an existing collection: `a
   TTL index (expireAfterSeconds) would make the server delete documents that were already in the collection; create it
   from the Indexes tab if it's wanted`), `Not restored: <database>.<collection> (<why>), <database> (<why>)` with the
-  collections not restored and the databases left out (then a warning), and `Undo from the Undo History, one operation
-  per collection` when more than one was recorded; `Undo` in the notification when exactly one was.
+  collections not restored and the databases left out, and `Undo from the Undo History, one operation
+  per collection` when more than one was recorded. With any of the first four it is a warning, without a button;
+  otherwise `Undo` is in the notification when exactly one operation was recorded.
 - **Refuses**: an archive that can't be read: `Can't read <file>: <error>`; one without collections: `<file> has no
   collections to restore.`; a folder without backup files: `No backup found in <folder>: expected <collection>.bson
   and <collection>.metadata.json files (mongodump), or a folder of them per database.`; on a connection, a backup of
@@ -161,7 +165,8 @@ or a collection ([README › Backup and restore](../../README.md#features)).
   time series collection (use mongorestore)`) and, with Add documents, a view that exists (`a view that already
   exists`) are not restored; a damaged or truncated archive, or any error: `Restore into <where> failed: <error>[
   Restored before the error: <summary>.]`.
-- **Settings**: `mongoster.history.enabled`, `mongoster.history.maxDocumentsPerOperation`.
+- **Settings**: `mongoster.history.enabled`, `mongoster.history.maxDocumentsPerOperation`,
+  `mongoster.history.maxOperationSizeMB`.
 - **Uses**: `backup.archive-read`, `backup.folder-layout`, `undo.record`, `undo.limits`, `connection.read-only`.
 - **Tested by**: `test/integration/backup.test.ts › backup to an .agz archive and restore › 'restores documents byte for
   byte, with their indexes, options and views'`, `› 'skips documents whose _id already exists when restoring without
@@ -177,7 +182,13 @@ or a collection ([README › Backup and restore](../../README.md#features)).
   README lists restore among the writes not published). With Add documents and the undo history off for the
   connection (or `mongoster.history.enabled` off), the confirmation says nothing about undo (`src/backup.ts:886` adds a
   line only when it records), where the product promises that a confirmation says when a write can't be undone. An open
-  tab of a restored collection is not refreshed: only the tree is (`src/backup.ts:980`).
+  tab of a restored collection is not refreshed: only the tree is (`src/backup.ts:980`). `Cancel` is read only when a
+  batch of 1,000 documents or 8 MB has just been written (`src/backup.ts:929`, `:962`): in a folder, a collection that
+  ends before its next full batch is completed with its indexes, the others are not restored, and the result is the
+  ordinary `Restored …` instead of `… cancelled after …`; in an archive whose collections never fill a batch, `Cancel`
+  does nothing. When a restore stops on an error (a damaged or truncated archive or `.bson` file), the collection
+  being restored keeps the batches already inserted, but they are not recorded in the undo history, also with Add
+  documents, and are not counted in `Restored before the error` (`src/backup.ts:977`: `finish` is not called for it).
 
 Acceptance:
 
@@ -197,7 +208,7 @@ Acceptance:
 - [ ] With Add documents, each restored collection is one operation of the undo history, and undoing it deletes the
   documents it added.
 - [ ] `Cancel` stops after the current batch with `Restore into <where> cancelled after <summary>; those stay.`; no
-  index is created for the collection being restored.
+  index is created for the collection being restored (differs).
 - [ ] On a read-only connection the command is not offered; run anyway it says `The connection <name> is read-only:
   nothing can be restored into it.`
 - [ ] A folder backup whose collections are called `a/b`, `con` and `up/../../../escaped` lists them under those names
@@ -287,8 +298,8 @@ Rules:
   <n>).` The end of the file inside the list: `<file> is truncated: it ends in its list of collections.`; inside a
   block: `<file> is truncated: <database>.<collection> is incomplete.`; inside a document: `<file> is truncated: its
   last document is incomplete.`
-- The documents are given as they are read: a restore has inserted those that came before a damaged collection's EOF
-  header.
+- The documents are given as they are read: when a collection's EOF header shows it damaged, a restore has already
+  inserted its documents, except the last incomplete batch (under 1,000 documents and 8 MB).
 - The bytes read from the file (compressed) are counted, for the progress.
 
 Worked examples:

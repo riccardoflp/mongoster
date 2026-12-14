@@ -150,7 +150,7 @@ Rules:
   time that happens twice runs once, the first time.
 - `nextRun(schedule, after)`: the first run strictly after `after`, looking from the day before for 10 days;
   undefined when there is none (a weekly schedule without days, a time that doesn't parse). `previousRun(schedule,
-  at)`: the last run at or before `at`, looking back 10 days.
+  at)`: the last run at or before `at`, looking over 10 days from the day after `at` (so back to 8 days before).
 - `describeSchedule`: `Every <n> hours (<times>)`, `Every hour at :<mm>`, `Daily at <HH:MM>`, `<days> at <HH:MM>` with
   the days from Monday (`Mon, Thu`), `Weekdays` for Monday to Friday, `Every day` for all seven; `No days chosen`;
   `Invalid time`.
@@ -277,7 +277,8 @@ or folder in the task's folder ([README › Scheduled tasks](../../README.md#fea
 
 Acceptance:
 
-- [ ] A daily backup of `shop` at 02:00 with the default pattern writes `shop_2026-11-01_02-00-00.agz` on 1 November;
+- [ ] A daily backup of `shop` at 02:00 with the default pattern writes `shop_2026-11-01_02-00-<ss>.agz` on 1 November,
+  with the time the run started (within 15 seconds of 02:00, plus the time to connect), not the scheduled one;
   a second run with the same name writes `…_2.agz` and replaces nothing.
 - [ ] An export with the filter `{ status: "open" }` and the projection `{ total: 1 }` writes only those documents and
   fields.
@@ -307,7 +308,8 @@ anything else ([README › Scheduled tasks](../../README.md#features)).
   by `src/scheduler.ts › Scheduler.perform`.
 - **Entry points**: none of its own: the end of every successful run (`task.run`); the number is the form's **Keep**
   (`task.edit`).
-- **Reads**: the list of outputs of the task in `<id>.json`, and each output's path on disk (`stat`).
+- **Reads**: the list of outputs of the task in `<id>.json`, and the path on disk (`stat`) of each output beyond the
+  number kept.
 - **Writes**: deletes files, and folders with everything in them (`fs.promises.rm(path, { recursive, force: true })`),
   permanently, not to the recycle bin. Updates the list of outputs.
 - **Danger**: Destructive: the deleted backups and exports are lost. There is no confirmation; the form says `Older ones
@@ -329,8 +331,10 @@ Rules, which files it may delete:
   (scheduled, missed or `Run Now`) created, recorded with the run's time, its size and whether it is a folder. The new
   output is recorded before retention runs, so it is never deleted.
 - An output is recognized by its recorded path and kind only: names, patterns and the content of the folder are never
-  looked at. A path that no longer exists is dropped from the list; a path that is now a folder where a file was
-  recorded, or a file where a folder was, is left alone and dropped from the list. A file put at exactly the path of a
+  looked at. Only the outputs beyond the N newest are looked at on disk: one whose path no longer exists is dropped
+  from the list; one whose path is now a folder where a file was recorded, or a file where a folder was, is left
+  alone and dropped from the list. An output among the N newest stays in the list and counts as kept, also when its
+  file is gone. A file put at exactly the path of a
   recorded output, of the same kind, would be deleted as that output.
 - With `keep` = N > 0, the outputs are ordered by the time of their run (of two at the same time, the one recorded
   later is newer) and all but the N newest are deleted. With 0 nothing is deleted. A change of **Keep** applies at the
@@ -350,6 +354,15 @@ Worked examples:
   someone else → the first run's archive is deleted, the 2020 file stays.
 - Keep 1, a folder backup run twice with the same name → `…-20261101` is deleted with everything in it,
   `…-20261101_2` stays.
+
+Acceptance:
+
+- [ ] With keep 2, the third successful run deletes the first run's output, and the run's details say `1 old output
+  deleted`.
+- [ ] A file in the task's folder that the task didn't write stays, also with a name that matches the pattern.
+- [ ] With keep 1, a folder backup run twice deletes the first folder with everything in it.
+- [ ] With keep 0 nothing is deleted.
+- [ ] A failed, skipped, cancelled or missed run deletes nothing.
 
 ### `task.missed` — Runs missed while Mongoster was closed
 

@@ -85,8 +85,8 @@ Acceptance:
 
 ### `manage.rename-collection` — Rename a collection
 
-Renames a collection within its database; its open tab, its recent and saved queries, its column layout and its
-expanded columns follow the new name.
+Renames a collection within its database; its open tab, its recent and saved queries, its column layout, its expanded
+columns, its formatting rules, its color and its exclusion from searches follow the new name.
 
 - **Kind**: Operation
 - **Function**: `src/manage.ts › Manager.renameCollection`
@@ -104,13 +104,17 @@ expanded columns follow the new name.
 - **Read-only**: Refused on a read-only connection, with `The connection <name> is read-only.`, before asking anything.
 - **Undo**: Cannot be undone from the undo history; renaming back undoes it. Nothing says so.
 - **redis-oplog**: Not published.
-- **After**: the recent and saved queries, the column layout and the expanded columns (the `globalState` keys
-  `mongoster.history.<key>`, `mongoster.saved.<key>`, `mongoster.expanded.<key>`, `mongoster.layout.<key>`) move to the
-  new name; the references found for the database are forgotten; the collection's tab, when open, is closed and opened
+- **After**: the recent and saved queries, the column layout, the expanded columns and the formatting rules (the
+  `globalState` keys `mongoster.history.<key>`, `mongoster.saved.<key>`, `mongoster.expanded.<key>`,
+  `mongoster.layout.<key>`, `mongoster.formatting.<key>`, `mongoster.formattingOff.<key>`) move to the new name; so do
+  the collection's color and its exclusion from searches (`tree.collection-color-follows`, `tree.exclusion-follows`);
+  the references found for the database are forgotten; the collection's tab, when open, is closed and opened
   again under the new name; the tree is refreshed.
 - **Refuses**: the error of MongoDB, in an error message.
-- **Uses**: `manage.name-rules`.
-- **Tested by**: *none*.
+- **Uses**: `manage.name-rules`, `tree.collection-color-follows`, `tree.exclusion-follows`.
+- **Tested by**: `test/unit/moved.test.ts › 'the state of a moved collection'` (`moveCollectionState`, tried with
+  another database and another connection, not with a new name in the same database). The command, the input box and
+  the reopened tab: *none*.
 
 Acceptance:
 
@@ -201,8 +205,9 @@ confirmation.
 - **Undo**: Cannot be undone: nothing is recorded. The prompt of a collection says `This cannot be undone.`; the
   confirmation of a view doesn't.
 - **redis-oplog**: Not published.
-- **After**: the references found for the database are forgotten; the collection tab of the dropped collection or view
-  is closed; the tree is refreshed.
+- **After**: its color and its exclusion from searches are removed (`tree.collection-color-follows`,
+  `tree.exclusion-follows`); the references found for the database are forgotten; the collection tab of the dropped
+  collection or view is closed; the tree is refreshed.
 - **Refuses**: the error of MongoDB, in an error message.
 - **Uses**: `manage.drop-database`.
 - **Tested by**: *none*.
@@ -240,8 +245,9 @@ Drops a database with all its collections, after the user types its name.
 - **Read-only**: Refused on a read-only connection, with `The connection <name> is read-only.`, before asking anything.
 - **Undo**: Cannot be undone: nothing is recorded; the prompt says `This cannot be undone.`
 - **redis-oplog**: Not published.
-- **After**: the references found for the database are forgotten; the collection tabs and the GridFS tabs of the
-  database are closed; the tree is refreshed.
+- **After**: the colors of its collections, its own color and the exclusions from searches of the database and its
+  collections are removed (`tree.collection-color-follows`, `tree.exclusion-follows`); the references found for the
+  database are forgotten; the collection tabs and the GridFS tabs of the database are closed; the tree is refreshed.
 - **Refuses**: the error of MongoDB, in an error message.
 - **Uses**: `manage.drop-collection`.
 - **Tested by**: *none*.
@@ -263,7 +269,8 @@ The names Mongoster refuses while they are typed, before asking MongoDB, whose m
 - **Kind**: Derivation
 - **Function**: `src/manage.ts › databaseNameError`, `collectionNameError`
 - **Implemented in**: the input boxes of `manage.create-database`, `manage.create-collection`,
-  `manage.rename-collection`.
+  `manage.rename-collection`, `manage.rename-database`, and of `transfer.paste` and `transfer.move` (the name of a
+  database).
 - **Inputs**: the name typed, trimmed.
 - **Output**: the message shown under the input box, or none when the name is valid.
 - **Rules**:
@@ -275,8 +282,12 @@ The names Mongoster refuses while they are typed, before asking MongoDB, whose m
     `A collection name cannot start or end with a dot`;
   - the rules are checked in that order; the checks against existing names come after them, in the cards that use
     them.
-- **Uses**: `manage.create-database`, `manage.create-collection`, `manage.rename-collection`.
-- **Tested by**: *none*.
+- **Uses**: `manage.create-database`, `manage.create-collection`, `manage.rename-collection`,
+  `manage.rename-database`, `transfer.paste`, `transfer.move`.
+- **Tested by**: `databaseNameError`, two of its messages through the input boxes:
+  `test/integration/treeClipboard.test.ts › 'Paste of collections' › 'asks for the database when pasted on a
+  connection, also a new one'` (a space), `› 'Rename Database' › 'asks for a free name, moves everything to it and
+  drops the old database'` (an empty name). The other rules and `collectionNameError`: *none*.
 
 Examples:
 

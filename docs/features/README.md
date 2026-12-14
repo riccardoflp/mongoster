@@ -230,7 +230,7 @@ earns it, and run the script again after adding or renaming a card; the statuses
 | [`mcp.protocol`](12-mcp.md#mcpprotocol--answer-a-message-of-the-model-context-protocol) | Answer a message of the Model Context Protocol | Derivation | Documented |
 | [`mcp.arguments`](12-mcp.md#mcparguments--read-the-arguments-of-a-tool) | Read the arguments of a tool | Derivation | Documented |
 | [`mcp.output-limits`](12-mcp.md#mcpoutput-limits--bound-what-a-tool-returns-and-how-long-it-runs) | Bound what a tool returns and how long it runs | Derivation | Differs |
-| [`mcp.refuse-write-stages`](12-mcp.md#mcprefuse-write-stages--refuse-pipelines-that-write-are-not-a-plain-read-or-read-a-system-collection) | Refuse pipelines that write, are not a plain read, or read a system collection | Derivation | Documented |
+| [`mcp.refuse-write-stages`](12-mcp.md#mcprefuse-write-stages--refuse-pipelines-that-write-are-not-a-plain-read-or-read-a-system-collection) | Refuse pipelines that write, are not a plain read, or read a system collection | Derivation | Differs |
 | [`mcp.log`](12-mcp.md#mcplog--the-mongoster-mcp-output-channel) | The Mongoster MCP output channel | View | Documented |
 | [`mcp.data-tools`](12-mcp.md#mcpdata-tools--explore-the-connections-and-read-documents) | Explore the connections and read documents | Read | Documented |
 | [`mcp.debugging-tools`](12-mcp.md#mcpdebugging-tools--follow-what-an-application-writes) | Follow what an application writes | Read | Documented |

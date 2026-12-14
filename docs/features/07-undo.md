@@ -272,7 +272,10 @@ again those it deleted, with their BSON types. The undo is an operation too, so 
   `The connection <name> no longer exists.`, the read-only message above; any other error as `Undo failed: <error>`.
 - **Settings**: those of `undo.record`, for the undo's own record.
 - **Uses**: `undo.changed-since`, `undo.revert-plan`, `undo.record`, `oplog.publish`.
-- **Tested by**: *none*.
+- **Tested by**: `test/integration/treeClipboard.test.ts › 'the undo of a paste' › 'takes the pasted documents out of
+  a collection that had its own, and keeps those'` (the confirmation, deleting what was inserted), `› 'puts back the
+  documents Replace matching replaced'` (restoring what was updated). Deleted documents inserted again, documents
+  changed since, the tab and the notification: *none*.
 - **Differs**: (1) only the tree is refreshed (`src/history.ts:548`, `618`): an open collection tab of the collection
   keeps showing the documents as they were before the undo until it is refreshed by hand. (2) The confirmation has no
   line of `UndoHistory.note` (`src/history.ts:486-495`): with the history off for the connection, or with more

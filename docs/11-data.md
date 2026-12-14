@@ -70,9 +70,9 @@ connection file takes a hex color to its nearest old color and drops a new prese
 | --- | --- | --- | --- |
 | `<global storage>/history/index.json` | JSON array of `HistoryEntry`: id, time, connection, target, label, counts, size | atomically (a `.tmp` beside, then rename) after each operation and each pruning | **No**: see below |
 | `<global storage>/history/<id>.json.gz` | gzip of canonical Extended JSON `{ docs: [...] }`: the documents as they were (only `_id` for inserts) | once, when the operation is recorded | Yes, one by one: that operation can no longer be undone |
-| `<global storage>/scheduledTasks/tasks.json` | JSON array of `ScheduledTask` | atomically, under the lock of `src/fileLock.ts` | **No**: the user's tasks |
+| `<global storage>/scheduledTasks/tasks.json` | JSON array of `ScheduledTask` | atomically, read again and written whole (no lock: the last window to save wins) | **No**: the user's tasks |
 | `<global storage>/scheduledTasks/<id>.json` | JSON `TaskState`: the last scheduled time handled, the run log (last 20 runs), the outputs written | atomically | Yes, losing the log and the outputs that retention deletes |
-| `<global storage>/scheduledTasks/<id>.lock`, `<id>.cancel` | the lock of a run, the request to cancel it | by the window running the task | Yes |
+| `<global storage>/scheduledTasks/<id>.lock`, `<id>.cancel` | the lock of a run, the request to cancel it | the lock by the window running the task; the cancel file by the window that asks, deleted by the one running | Yes |
 
 The files and folders above are written for the user only on macOS and Linux: files with mode `0600`, the `history/`
 and `scheduledTasks/` folders with `0700` (on Windows the profile folder's permissions do it). Folders made by a
@@ -123,7 +123,7 @@ is a proposal ([proposals/](proposals/README.md)) when it touches files users sh
 - Atomically: write a temporary file beside, then rename (`writeAtomic` in `src/scheduler.ts`, `writeIndex` in
   `src/history.ts`, `JsonFile` in the desktop app). On Windows a rename retries for a moment while another window
   reads the file.
-- Shared between VS Code windows: the scheduled tasks, under the lock of `src/fileLock.ts`. The undo history is one
+- Shared between VS Code windows: the scheduled tasks: each task's state under the task's lock of `src/fileLock.ts`, `tasks.json` without one. The undo history is one
   folder for all windows, but each window keeps its own list of operations in memory and rewrites `index.json` from
   it, without a lock: two windows writing in turn can drop each other's entries, and the next start's pruning then
   deletes the files of the dropped ones (RS3).

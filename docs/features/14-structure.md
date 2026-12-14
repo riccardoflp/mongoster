@@ -31,7 +31,8 @@ after a confirmation that lists the commands.
   (`Apply to Production › shop: orders index status_1?`), with the button **Apply**, **Apply and Drop** (it also has
   steps that drop something) or **Drop** (it only has such steps); its drops are always included. For several
   differences: `Make <right connection> › <database> like <left connection> › <database>?`, with **Apply** (the steps
-  that drop nothing) and **Apply Including Drops**, or only **Apply Drops** when every step drops something. The
+  that drop nothing) and, when a step drops something, **Apply Including Drops**; only **Apply Drops** when every
+  step drops something. The
   detail lists, one line each: `N changes: createIndex ×3, collMod.`; `N steps drop something: dropIndex,
   createIndex.`; `N differences can't be applied by a command and are left out (the script says what to do).`; and
   always `Index builds can take a while on large collections. These changes can't be undone from the undo history.`
@@ -41,9 +42,11 @@ after a confirmation that lists the commands.
   `runCommand({ convertToCapped, size })`, `drop()`, `createIndex(keys, options)`, `dropIndex(name)`,
   `createSearchIndex({ name, type, definition })`, `updateSearchIndex(name, definition)`, `dropSearchIndex(name)`,
   and `adminCommand({ shardCollection: "<database>.<collection>", key, unique? })`.
-- **Danger**: Destructive, with drops: a collection only on the right is dropped with its documents and indexes;
+- **Danger**: Destructive, with drops: a collection only on the right is dropped with its documents and indexes; a
+  collection that is a view or a time series on the other side is dropped with its documents and created again;
   `convertToCapped` loses the oldest documents beyond the size and drops the indexes other than `_id`; an index
-  rebuilt with other options or another name is dropped first, and queries can't use it until it is built again. The
+  rebuilt with other options or another name, and a search index of another type, is dropped first, and queries
+  can't use it until it is built again. The
   confirmation is a modal with a button; no name is typed, unlike `manage.drop-collection`.
 - **Read-only**: Refused when the right connection is read-only, with `The connection <name> is read-only. Its
   structure can't be changed.` The left database is never written.
@@ -108,11 +111,15 @@ What is compared:
   collation's `version`). Views: `viewOn`, `pipeline`, `collation`.
 - Indexes, paired first by name and identity, then by identity, then by name. The identity is the keys with the
   collation and the partial filter: two indexes with the same keys and another collation are two indexes. `v`, `ns`,
-  `background`, the generated name and options at their default don't count.
-- Search indexes only when both servers have search; otherwise, when the other side has some, a note: `Search
-  indexes are not compared: the right server has no search (1 search index on the left).`
-- Shard keys only when both are sharded clusters; otherwise a note: `Shard keys are not compared: only the left is a
-  sharded cluster.`
+  `background`, the index versions (`textIndexVersion`, `2dsphereIndexVersion`), the collation's `version` and options
+  at their default (a flag that is `false`, a text weight of 1, the default text language) don't count. The name
+  counts, generated or not: the same keys under another name are a `different` pair.
+- Search indexes, of plain collections, only when both servers have search and could list them; otherwise a note:
+  `Search indexes are not compared: the right server has no search (1 search index on the left).` when the other side
+  has some, or `Search indexes are not compared: they could not be read on the left: <error>` when listing them
+  failed.
+- Shard keys only when both are sharded clusters; otherwise, when the sharded side has a sharded collection in the
+  database, a note: `Shard keys are not compared: only the left is a sharded cluster.`
 
 Rules (difference → steps on the right; *destructive* steps are applied only with drops and commented out of the
 script without them):

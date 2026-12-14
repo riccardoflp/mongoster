@@ -655,7 +655,10 @@ where they can and cannot go.
 - **Uses**: `connection.add`, `connection.edit`, `connection.save`, `connection.remove`, `connection.import`,
   `connection.export`; the access token of `mcp.access-token` is kept in the same storage, under
   `mongoster.mcp.token`.
-- **Tested by**: *none*.
+- **Tested by**: `test/unit/paste.test.ts › 'the copy of a connection' › 'has the settings, the secrets and the
+  formatting rules of the connection, under a new id'` (the connection string, the options and the Redis URL stored
+  and read back); `test/unit/keychain.test.ts › 'keychainEncrypts'` (when the desktop app encrypts). Deleting them
+  with `remove`: *none*.
 - **Differs**: the desktop app keeps a secret in clear text, as `plain:<value>` in `secrets.json`, when the system
   offers no encryption (`keychainEncrypts` in `src/standalone/keychain.ts` false: no keychain, or the `basic_text`
   one of some Linux sessions, whose key every machine has; `src/standalone/vscode/storage.ts:134`), although the README says connection strings and passwords are encrypted
